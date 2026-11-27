@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import AutoRefresh from '@/components/AutoRefresh'
-import Container from '@/components/Container'
-import SectionHeading from '@/components/SectionHeading'
+import AdminPage from '@/components/admin/AdminPage'
 import { requireAdmin } from '@/lib/auth/session'
 import { listPayments } from '@/lib/db/orders'
 import { formatDateTime, formatPrice } from '@/lib/format'
@@ -22,11 +21,9 @@ export default async function Payments() {
   const payments = await listPayments()
 
   return (
-    <Container className="py-12 md:py-16">
+    <AdminPage title="Payments">
       <AutoRefresh seconds={10} />
-      <SectionHeading as="h1" eyebrow="Admin" title="Payments" className="mb-10">
-        Virtual payments taken in Stripe test mode, newest first.
-      </SectionHeading>
+      <p className="mb-8 text-lg text-muted-foreground">Virtual payments taken in Stripe test mode, newest first.</p>
 
       {payments.length === 0 ? (
         <p className="rounded-xl bg-surface/60 p-10 text-center text-muted-foreground">No payments yet.</p>
@@ -57,6 +54,6 @@ export default async function Payments() {
           </table>
         </div>
       )}
-    </Container>
+    </AdminPage>
   )
 }

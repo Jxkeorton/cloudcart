@@ -39,3 +39,12 @@ IDs, email addresses and any key or password. Never use **Show values** while ca
 | `04-mfa-setup.png` | The set-up screen (cover the QR code and key) | |
 | `04-mfa-prompt.png` | The code prompt at sign-in | |
 | `04-security-headers.png` | Response headers in the browser's developer tools | |
+
+## Phase 5: wishlist and admin
+
+| File name | What to capture | Caption (fill in) |
+|---|---|---|
+| `05-wishlist.png` | The wishlist page with saved products | |
+| `05-admin-stock.png` | Editing stock, then the product page showing it | |
+| `05-blob-container.png` | Uploaded images in the container (no keys visible) | |
+| `05-admin-orders.png` | Moving an order along, with the tracking page | |

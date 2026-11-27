@@ -17,6 +17,25 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
 ].join('; ')
 
+// Where uploaded product images live, e.g. https://<account>.blob.core.windows.net/product-images.
+// Next.js only resizes images from this one place. It is read when the app is BUILT.
+const imageBase = process.env.IMAGE_BASE_URL ? new URL(process.env.IMAGE_BASE_URL) : null
+
+const images = imageBase
+  ? {
+      remotePatterns: [
+        {
+          protocol: imageBase.protocol.replace(':', ''),
+          hostname: imageBase.hostname,
+          port: imageBase.port,
+          pathname: `${imageBase.pathname.replace(/\/$/, '')}/**`,
+        },
+      ],
+      // Only for the storage emulator on your own computer.
+      dangerouslyAllowLocalIP: ['localhost', '127.0.0.1'].includes(imageBase.hostname),
+    }
+  : {}
+
 const securityHeaders = [
   { key: 'Content-Security-Policy', value: contentSecurityPolicy },
   // Browsers that have visited over HTTPS refuse plain HTTP for the next two years.
@@ -38,6 +57,9 @@ const nextConfig = {
   // Treat this folder as the project root, so server.js is always at the top of the standalone folder.
   outputFileTracingRoot: __dirname,
   poweredByHeader: false,
+  images,
+  // Admin image uploads arrive through a form: allow slightly more than the 2 MB image limit.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
 }
 

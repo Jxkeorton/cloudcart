@@ -88,7 +88,7 @@ test.describe('storefront', () => {
 
   test('a sold-out product cannot be added to the bag', async ({ page }) => {
     await page.goto('/product/throw-blanket')
-    await expect(page.getByText('Sold out', { exact: true })).toBeVisible()
+    await expect(page.getByText('Sold out', { exact: true }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add to bag' })).toHaveCount(0)
   })
 
@@ -113,13 +113,18 @@ test.describe('storefront', () => {
 })
 
 test.describe('orders and payments', () => {
-  for (const path of ['/account', '/account/orders', '/account/orders/some-id', '/account/security', '/admin/payments']) {
+  for (const path of ['/account', '/account/orders', '/account/orders/some-id', '/account/security', '/admin/payments', '/admin/products', '/admin/products/new', '/admin/orders', '/wishlist']) {
     test(`${path} asks a visitor to sign in`, async ({ page }) => {
       await page.goto(path)
       await expect(page).toHaveURL(`/signin?next=${encodeURIComponent(path)}`)
       await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
     })
   }
+
+  test('the wishlist API refuses a visitor who is not signed in', async ({ request }) => {
+    const res = await request.post('/api/wishlist', { data: { productId: 'p01' } })
+    expect(res.status()).toBe(401)
+  })
 
   test('the Stripe webhook refuses an unsigned request', async ({ request }) => {
     const res = await request.post('/api/stripe/webhook', { data: { type: 'checkout.session.completed' } })

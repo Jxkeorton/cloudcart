@@ -2,6 +2,7 @@
 # One-time setup (see docs/AZURE_SETUP.md), in the GitHub repository settings:
 #   Variable AZURE_WEBAPP_NAME             the web app's name
 #   Variable SITE_URL                      https://<the web app's default domain>
+#   Variable IMAGE_BASE_URL                public address of the image container (Phase 5)
 #   Secret   AZURE_WEBAPP_PUBLISH_PROFILE  contents of the downloaded publish profile
 name: Deploy to Azure
 
@@ -41,6 +42,7 @@ jobs:
       - run: npm run build
         env:
           SITE_URL: ${{ vars.SITE_URL }}
+          IMAGE_BASE_URL: ${{ vars.IMAGE_BASE_URL }}
 
       # Zip it ourselves so the hidden .next folder is definitely included.
       - name: Package the standalone server

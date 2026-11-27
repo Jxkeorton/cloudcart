@@ -28,8 +28,15 @@ export default function AccountMenu({ user }: { user: MenuUser | null }) {
   const links = [
     { href: '/account', label: 'Your account' },
     { href: '/account/orders', label: 'Your orders' },
+    { href: '/wishlist', label: 'Wishlist' },
     { href: '/account/security', label: 'Security' },
-    ...(user.isAdmin ? [{ href: '/admin/payments', label: 'Payments' }] : []),
+    ...(user.isAdmin
+      ? [
+          { href: '/admin/products', label: 'Manage products' },
+          { href: '/admin/orders', label: 'Manage orders' },
+          { href: '/admin/payments', label: 'Payments' },
+        ]
+      : []),
   ]
 
   return (

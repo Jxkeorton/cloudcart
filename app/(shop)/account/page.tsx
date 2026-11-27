@@ -22,11 +22,14 @@ export default async function Account() {
           <Link href="/account/orders">Your orders</Link>
         </Button>
         <Button asChild size="lg" variant="secondary">
+          <Link href="/wishlist">Wishlist</Link>
+        </Button>
+        <Button asChild size="lg" variant="secondary">
           <Link href="/account/security">Security</Link>
         </Button>
         {user.isAdmin && (
           <Button asChild size="lg" variant="secondary">
-            <Link href="/admin/payments">Payments</Link>
+            <Link href="/admin/products">Admin</Link>
           </Button>
         )}
         <form action={signOutAction}>

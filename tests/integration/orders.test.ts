@@ -137,7 +137,9 @@ describe('tracking', () => {
     await recordPaidOrder(paid('7', [[A, 1]]))
     const { id } = (await getOrderBySession('cs_test_itest7'))!
 
-    await setOrderStatus(id, 'packed')
+    expect(await setOrderStatus(id, 'placed', 'packed')).toBe(true)
+    // A second click carrying the old status changes nothing.
+    expect(await setOrderStatus(id, 'placed', 'packed')).toBe(false)
 
     const order = await getOrderBySession('cs_test_itest7')
     expect(order?.status).toBe('packed')

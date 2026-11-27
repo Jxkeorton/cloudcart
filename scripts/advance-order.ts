@@ -1,13 +1,13 @@
 /**
- * Moves an order to its next tracking step, to demonstrate live order tracking until the admin
- * page exists.
+ * Moves an order to its next tracking step from the command line (the admin orders page does the
+ * same in the browser).
  *   npm run order:advance                  lists recent orders
  *   npm run order:advance -- AB12CD34      advances the order with that reference
  */
 import { existsSync } from 'node:fs'
 import { getDb } from '@/lib/db/client'
 import { setOrderStatus } from '@/lib/db/orders'
-import { ORDER_STEPS, orderReference } from '@/lib/order-status'
+import { nextStatus, orderReference } from '@/lib/order-status'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
@@ -26,11 +26,9 @@ async function main() {
     const order = orders.find((o) => orderReference(o.id) === reference)
     if (!order) throw new Error(`No recent order with reference ${reference}`)
 
-    const next = ORDER_STEPS[ORDER_STEPS.findIndex((step) => step === order.status) + 1]
-    if (order.status === 'review' || !next) {
-      throw new Error(`Order ${reference} is "${order.status}" and cannot be advanced`)
-    }
-    await setOrderStatus(order.id, next)
+    const next = nextStatus(order.status)
+    if (!next) throw new Error(`Order ${reference} is "${order.status}" and cannot be advanced`)
+    await setOrderStatus(order.id, order.status, next)
     console.log(`${reference}: ${order.status} -> ${next}`)
   } finally {
     await db.$disconnect()

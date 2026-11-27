@@ -12,7 +12,7 @@ designed to be deployed on **Microsoft Azure**. Payments use Stripe **test mode*
 | 2 | Azure SQL data layer | Code done and tested locally; Azure database still to create |
 | 3 | Orders, Stripe webhook, order tracking | Code done and tested locally; not yet tried with a Stripe test key |
 | 4 | Sign-in with MFA and Google OAuth | Code done and tested locally; Google not yet configured |
-| 5 | Wishlist and admin | Not started |
+| 5 | Wishlist and admin | Code done and tested locally; Azure storage still to create |
 | 6 | Front Door, autoscale, monitoring, load test | Not started |
 | 7 | Security, GDPR and documentation | Not started |
 
@@ -52,6 +52,22 @@ DATABASE_URL="sqlserver://localhost:14333;database=cloudcart;user=sa;password=<p
 
 Later, start it again with `docker start cloudcart-sql`.
 
+### Local image storage
+
+[Azurite](https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite) imitates Azure
+Blob Storage. Start it (later, `docker start cloudcart-azurite`):
+
+```bash
+docker run -d --name cloudcart-azurite -p 127.0.0.1:10000:10000 mcr.microsoft.com/azure-storage/azurite azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+```
+
+and add to `.env.local`:
+
+```text
+AZURE_STORAGE_CONNECTION_STRING="UseDevelopmentStorage=true"
+IMAGE_BASE_URL="http://127.0.0.1:10000/devstoreaccount1/product-images"
+```
+
 ### Changing the database design
 
 Edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <what-changed>` against the local
@@ -65,6 +81,8 @@ database. Commit the new folder in `prisma/migrations`.
 | `STRIPE_SECRET_KEY` | for checkout | Test-mode key only; the app refuses anything not starting `sk_test_` |
 | `STRIPE_WEBHOOK_SECRET` | for orders | Signing secret used to check Stripe's webhooks |
 | `STRIPE_AUTOMATIC_TAX` | no | `true` only if Stripe Tax is set up in test mode |
+| `AZURE_STORAGE_CONNECTION_STRING` | for uploads | Blob Storage connection string |
+| `IMAGE_BASE_URL` | for uploads | Public address of the image container; read at **build** time |
 | `AUTH_SECRET` | yes | Protects session cookies (`openssl rand -base64 32`) |
 | `MFA_ENCRYPTION_KEY` | for two-step sign-in | A different 32 byte base64 value |
 | `AUTH_URL` | on Azure | Public address of the site |
@@ -111,4 +129,6 @@ and deploys to Azure App Service. One-time portal and GitHub steps are in
   `npm run order:advance` moves an order to its next step.
 - **Sign-in** (`auth.ts`, `lib/auth`) supports email and password or Google, with optional two-step
   codes. `npm run user -- make-admin <email>` grants admin access.
+- **Wishlist** (`/wishlist`, `/api/wishlist`) is per account.
+- **Admin** (`/admin`) manages products, stock, images (`lib/storage.ts`) and order status.
 - **Health check** (`GET /api/health`) is used by Azure to decide whether an instance is healthy.

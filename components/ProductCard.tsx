@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import WishlistButton from '@/components/wishlist/WishlistButton'
 import { useCartStore } from '@/lib/cart-store'
 import { formatPrice } from '@/lib/format'
 import type { Product } from '@/lib/types'
@@ -40,6 +41,7 @@ export default function ProductCard({ product, priority = false, headingLevel: H
             Sold out
           </Badge>
         )}
+        <WishlistButton productId={product.id} name={name} className="absolute top-3 right-3" />
         {!soldOut && (
           <Button
             type="button"

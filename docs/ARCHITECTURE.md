@@ -1,12 +1,14 @@
 # Architecture
 
-What is built so far (Phases 0 to 4). Phase 6 adds Front Door, autoscale, Key Vault and
+What is built so far (Phases 0 to 5). Phase 6 adds Front Door, autoscale, Key Vault and
 Application Insights; Phase 7 completes this document.
 
 ```mermaid
 flowchart LR
   User([User]) -->|HTTPS| App[Azure App Service<br/>Linux, Node 24, Next.js]
   App -->|TLS| SQL[(Azure SQL Database)]
+  App -->|upload| Blob[(Azure Blob Storage)]
+  Blob -->|images, resized by the app| App
   App -->|HTTPS| Stripe[Stripe, test mode]
   Stripe -->|signed webhook| App
   App -->|OpenID Connect| Google[Google sign-in]
@@ -19,6 +21,7 @@ flowchart LR
 |---|---|---|
 | App Service | Managed platform: no operating system patching, built-in HTTPS, health checks, autoscale and deployment slots | Virtual machines (more to manage); AKS (more than this app needs) |
 | Azure SQL Database | Managed relational database. Orders, items, stock and payments are related records that need transactions | Cosmos DB: suits very large, loosely structured data, but weaker fit for joins and multi-table transactions |
+| Blob Storage | Cheap object storage that every instance shares and that survives deployments | The web server's own disk: not shared between instances |
 | GitHub Actions | Repeatable, checked deployments | Deploying from a laptop |
 | Prisma | Typed, parameterised queries and migration scripts kept in git | The `mssql` package with hand-written SQL and our own migration runner |
 
@@ -101,6 +104,17 @@ Expired checkouts are only logged: no stock was held, so there is nothing to und
 Auth.js v5 is still labelled beta and its maintainers now suggest Better Auth for new projects. It was
 kept for its database-free sessions; moving is a possible future step.
 
+## Catalogue management and wishlist
+
+- Administrators add and edit products, change stock in the table and move orders along. Every action
+  checks for an administrator on the server, not only the page that shows the button.
+- Stock changes appear on the next page load, because shop pages are not cached.
+- Uploads are limited to 2 MB JPEG, PNG or WebP, identified by their contents. SVG is refused because
+  it can carry scripts. Each upload gets a new random name, so it can be cached for a year.
+- Next.js resizes pictures and only accepts them from the one configured storage address.
+- An order status can only move one step at a time, even if two administrators click together.
+- Wishlists use the signed-in user's id from the session, never one sent by the browser.
+
 ## Security so far
 
 - Secrets are App Settings or a local gitignored file, never in code.
@@ -123,4 +137,7 @@ kept for its database-free sessions; moving is a possible future step.
   or extra storage).
 - A stolen session cookie works until it expires (8 hours).
 - The content security policy allows inline scripts; per-request nonces would tighten it.
+- Storage is accessed with an account key. A managed identity would remove it.
+- Products cannot be deleted (past orders refer to them), and replaced pictures are left in storage.
+- Setting stock overwrites the number, so a sale at the same moment can be lost from the count.
 - One region only.

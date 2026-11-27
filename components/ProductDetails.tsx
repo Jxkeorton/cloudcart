@@ -6,6 +6,7 @@ import { MessageCircle, Truck } from 'lucide-react'
 import { toast } from 'sonner'
 import QuantityStepper from '@/components/QuantityStepper'
 import { Button } from '@/components/ui/button'
+import WishlistButton from '@/components/wishlist/WishlistButton'
 import { useCartStore } from '@/lib/cart-store'
 import { formatPrice } from '@/lib/format'
 import type { Product } from '@/lib/types'
@@ -79,6 +80,8 @@ export default function ProductDetails({ product }: { product: Product }) {
             </div>
           </div>
         )}
+
+        <WishlistButton productId={product.id} name={name} withText className="mt-4 w-full sm:w-auto" />
 
         <ul className="mt-8 space-y-3 border-t border-border pt-6 text-sm text-ink-700">
           <li className="flex items-center gap-3">

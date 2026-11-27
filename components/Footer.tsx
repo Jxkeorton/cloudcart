@@ -5,6 +5,7 @@ import type { Category } from '@/lib/types'
 
 const info = [
   { href: '/account/orders', label: 'Your orders' },
+  { href: '/wishlist', label: 'Wishlist' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ]

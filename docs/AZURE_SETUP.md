@@ -152,7 +152,7 @@ Then take the screenshots listed in [evidence/README.md](evidence/README.md).
 ## 5. Azure SQL database (Phase 2)
 
 Do this **before** the Phase 2 code reaches `main`: the shop pages need the database. The commands
-in sections 5 to 8 need the newest code, so start with `git switch phase-4-auth`.
+in sections 5 to 9 need the newest code, so start with `git switch phase-5-wishlist-admin`.
 
 ### Create the database
 
@@ -240,7 +240,7 @@ sqlserver://<server>.database.windows.net:1433;database=cloudcart;user=cloudcart
 
 ### Show stock updating live
 
-After the release in section 8, run this in **Query editor** and refresh the Desk Lamp page:
+After the release in section 9, run this in **Query editor** and refresh the Desk Lamp page:
 
 ```sql
 UPDATE inventory SET stock = 2, updated_at = SYSUTCDATETIME()
@@ -276,7 +276,7 @@ any real business. Enter keys yourself; never paste them into code or a chat.
 
 ### Test a purchase
 
-After the release in section 8:
+After the release in section 9:
 
 1. Buy something on the live site with the Stripe test card `4242 4242 4242 4242`, any future date
    and any three-digit code. Never use a real card.
@@ -286,19 +286,11 @@ After the release in section 8:
    **Link**, so two payment methods are recorded.
 4. A declined test card is `4000 0000 0000 0002`.
 
-### Move an order along (until the admin page exists)
+### Move an order along
 
-Connect to the Azure database as in section 5 (`read -rs DATABASE_URL && export DATABASE_URL`), then:
-
-```bash
-npm run order:advance
-```
-
-```bash
-npm run order:advance -- <reference>
-```
-
-The tracking page updates within about five seconds.
+Sign in as an administrator (section 9), open **Manage orders** and press the next-step button. The
+customer's tracking page updates within about five seconds. `npm run order:advance` does the same
+from the command line.
 
 ### Testing webhooks on your computer
 
@@ -354,11 +346,36 @@ http://localhost:3000/api/auth/callback/google
 
 The Google button appears only when both settings exist.
 
-## 8. Release and check
+## 8. Image storage (Phase 5)
+
+Azure Blob Storage holds images uploaded on the admin pages. It is billed by the amount stored and
+the requests made; for a few product pictures this is very small, but check your credit.
+
+1. **Storage accounts > Create**: resource group `cloudcart-rg`, a unique lower-case name such as
+   `cloudcart<your initials>`, the **same region**, **Standard** performance and **Locally-redundant
+   storage (LRS)**.
+2. In the new account, **Settings > Configuration**: set **Allow Blob anonymous access** to
+   **Enabled**, then **Save**. This lets visitors view product pictures. The app creates the
+   `product-images` container on the first upload, readable by address only (nobody can list or change
+   it).
+3. **Security + networking > Access keys > Show keys**: copy the **Connection string** under key1.
+   Treat it like a password: it gives full access to the account.
+4. Add these app settings to the web app:
+
+| Name | Value |
+|---|---|
+| `AZURE_STORAGE_CONNECTION_STRING` | the connection string |
+| `IMAGE_BASE_URL` | `https://<account>.blob.core.windows.net/product-images` |
+
+5. On GitHub, add an Actions **variable** `IMAGE_BASE_URL` with the same value. The app reads it
+   **while being built**, so without it uploaded pictures do not display. If you add it after a
+   release, run the workflow again.
+
+## 9. Release and check
 
 1. Create or update the database tables: in the same way as section 5, connect as the **admin** and
    run `npm run db:deploy` (and `npm run db:seed` the first time). Do this **before** pushing.
-2. Check every setting from sections 2, 5, 6 and 7 is in place.
+2. Check every setting from sections 2 and 5 to 8 is in place, including the GitHub variable.
 3. Release:
 
 ```bash
@@ -366,24 +383,27 @@ git switch main
 ```
 
 ```bash
-git merge phase-4-auth
+git merge phase-5-wishlist-admin
 ```
 
 ```bash
 git push
 ```
 
-`phase-4-auth` includes Phases 2 and 3.
+`phase-5-wishlist-admin` includes Phases 2 to 4.
 
 4. On the live site: create an account, then **Security > Set up two-step sign-in**, sign out and
    sign in again. Try **Continue with Google** with a Google account whose email you have not
    already registered with a password.
-5. Make your account an administrator (connected to the database as in section 5), then open
-   `/admin/payments`:
+5. Make your account an administrator (connected to the database as in section 5), then open the
+   account menu > **Manage products**:
 
 ```bash
 npm run user -- make-admin <your email>
 ```
+
+6. Add a product with a picture, change its stock and check the shop shows both. Save a product to
+   your wishlist.
 
 A lost phone is handled with `npm run user -- reset-mfa <email>`.
 
@@ -399,10 +419,11 @@ A lost phone is handled with `npm run user -- reset-mfa <email>`.
 | Paid, but "We're saving your order" never finishes | Webhook not delivered: check its URL, signing secret and the delivery log in Stripe |
 | Sign-in sends you to `0.0.0.0` or Google shows `redirect_uri_mismatch` | `AUTH_URL` missing, or the redirect URI in Google differs from the site address |
 | Sign-in shows a server error | `AUTH_SECRET` missing, database tables not updated, or (on the Security page) `MFA_ENCRYPTION_KEY` missing |
+| Image upload fails | Connection string missing, or **Allow Blob anonymous access** is disabled (Log stream shows which) |
+| Uploaded picture is broken | `IMAGE_BASE_URL` missing or wrong as a GitHub variable: fix it and run the workflow again |
 | Checkout returns an error | `STRIPE_SECRET_KEY` missing or not a test key, Link not enabled, or `STRIPE_AUTOMATIC_TAX` on without Stripe Tax set up (Log stream shows which) |
 | After paying, Stripe sends you to the wrong address | `SITE_URL` missing or wrong |
 
 ## Later phases
 
-Blob Storage (Phase 5), and
 Front Door, autoscale, Application Insights and Key Vault (Phase 6) will be added to this file.

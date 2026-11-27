@@ -28,7 +28,7 @@ function toProduct(row: ProductRow): Product {
   }
 }
 
-async function findProducts(args: Omit<Prisma.ProductFindManyArgs, 'include' | 'select'> = {}) {
+export async function findProducts(args: Omit<Prisma.ProductFindManyArgs, 'include' | 'select'> = {}) {
   const rows = await getDb().product.findMany({ orderBy: { name: 'asc' }, ...args, include })
   return rows.map(toProduct)
 }

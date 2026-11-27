@@ -129,13 +129,18 @@ export function getOrderForUser(id: string, userId: string) {
   return getDb().order.findFirst({ where: { id, userId }, include: orderDetails })
 }
 
-/** Changes an order's status and records when, which is what the tracking timeline shows. */
-export async function setOrderStatus(orderId: string, status: string) {
-  const db = getDb()
-  await db.$transaction([
-    db.order.update({ where: { id: orderId }, data: { status } }),
-    db.orderStatusHistory.create({ data: { orderId, status } }),
-  ])
+/**
+ * Moves an order from one status to another and records when, which is what the tracking timeline
+ * shows. Returns false, changing nothing, if the order is no longer in the `from` status, so two
+ * clicks (or two administrators) cannot skip a step.
+ */
+export function setOrderStatus(orderId: string, from: string, to: string) {
+  return getDb().$transaction(async (tx) => {
+    const { count } = await tx.order.updateMany({ where: { id: orderId, status: from }, data: { status: to } })
+    if (count === 0) return false
+    await tx.orderStatusHistory.create({ data: { orderId, status: to } })
+    return true
+  })
 }
 
 /** Latest payments for the admin view. Deliberately returns no customer details. */
