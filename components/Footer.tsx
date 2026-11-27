@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Container from '@/components/Container'
 import Logo from '@/components/Logo'
-import { getCategories } from '@/lib/db'
+import type { Category } from '@/lib/types'
 
 const info = [
   { href: '/about', label: 'About' },
@@ -11,8 +11,7 @@ const info = [
 const linkClass = 'py-1 text-ink-100 transition-colors hover:text-white'
 const headingClass = 'mb-3 font-display text-lg font-bold tracking-widest uppercase italic text-brand-300'
 
-export default async function Footer() {
-  const categories = await getCategories()
+export default function Footer({ categories }: { categories: Category[] }) {
   const shop = [
     { href: '/#products', label: 'All products' },
     ...categories.map((c) => ({ href: `/category/${c.slug}`, label: c.name })),

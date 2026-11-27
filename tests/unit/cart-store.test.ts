@@ -9,7 +9,7 @@ const product = (overrides: Partial<Product> = {}): Product => ({
   slug: 'ceramic-mug',
   price: 2,
   description: '',
-  soldOut: false,
+  stock: 10,
   categorySlug: 'homeware',
   categoryName: 'Homeware',
   imageUrl: '/images/products/ceramic-mug.svg',

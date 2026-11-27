@@ -1,0 +1,175 @@
+// The database design. Migrations in prisma/migrations are generated from this file and are the
+// scripts that actually run against Azure SQL.
+//
+// Notes for SQL Server:
+// - Money is stored as whole pence (Int), so there is no floating point rounding.
+// - Text columns used in keys or indexes need a length limit.
+// - It has no enum type in Prisma, so statuses are short strings.
+// - It rejects "multiple cascade paths", so deletes cascade only where a row clearly belongs to a parent.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlserver"
+}
+
+model User {
+  id           String   @id @default(cuid()) @db.NVarChar(30)
+  email        String   @unique @db.NVarChar(320)
+  name         String?  @db.NVarChar(200)
+  /// Null for people who only sign in with Google.
+  passwordHash String?  @map("password_hash") @db.NVarChar(255)
+  isAdmin      Boolean  @default(false) @map("is_admin")
+  /// Stored encrypted (Phase 4).
+  mfaSecret    String?  @map("mfa_secret") @db.NVarChar(512)
+  mfaEnabled   Boolean  @default(false) @map("mfa_enabled")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  accounts      Account[]
+  orders        Order[]
+  wishlistItems WishlistItem[]
+
+  @@map("users")
+}
+
+/// A link between a user and an external sign-in provider such as Google.
+model Account {
+  provider          String @db.NVarChar(50)
+  providerAccountId String @map("provider_account_id") @db.NVarChar(255)
+  userId            String @map("user_id") @db.NVarChar(30)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Category {
+  id   String @id @default(cuid()) @db.NVarChar(30)
+  name String @db.NVarChar(100)
+  slug String @unique @db.NVarChar(100)
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id          String   @id @default(cuid()) @db.NVarChar(30)
+  slug        String   @unique @db.NVarChar(120)
+  name        String   @db.NVarChar(200)
+  description String   @db.NVarChar(2000)
+  pricePence  Int      @map("price_pence")
+  categoryId  String   @map("category_id") @db.NVarChar(30)
+  imageUrl    String   @map("image_url") @db.NVarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  category      Category       @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inventory     Inventory?
+  orderItems    OrderItem[]
+  wishlistItems WishlistItem[]
+
+  @@index([categoryId])
+  @@map("products")
+}
+
+/// Stock is kept apart from the product details because it changes far more often.
+/// A CHECK constraint (see the second migration) stops it ever going below zero.
+model Inventory {
+  productId String   @id @map("product_id") @db.NVarChar(30)
+  stock     Int
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("inventory")
+}
+
+model Order {
+  id               String   @id @default(cuid()) @db.NVarChar(30)
+  /// Null for guests. Cleared, not deleted, if the account is removed, so sales records survive.
+  userId           String?  @map("user_id") @db.NVarChar(30)
+  /// Unique, so the same payment can never create two orders.
+  stripeSessionId  String   @unique @map("stripe_session_id") @db.NVarChar(255)
+  status           String   @db.NVarChar(30)
+  totalPence       Int      @map("total_pence")
+  email            String?  @db.NVarChar(320)
+  shippingName     String?  @map("shipping_name") @db.NVarChar(200)
+  shippingLine1    String?  @map("shipping_line1") @db.NVarChar(200)
+  shippingLine2    String?  @map("shipping_line2") @db.NVarChar(200)
+  shippingCity     String?  @map("shipping_city") @db.NVarChar(100)
+  shippingPostcode String?  @map("shipping_postcode") @db.NVarChar(20)
+  shippingCountry  String?  @map("shipping_country") @db.NVarChar(2)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user          User?                @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+  payments      Payment[]
+
+  @@index([userId])
+  @@map("orders")
+}
+
+/// Name and price are copied at the time of sale, so later product edits do not rewrite history.
+model OrderItem {
+  id             String @id @default(cuid()) @db.NVarChar(30)
+  orderId        String @map("order_id") @db.NVarChar(30)
+  productId      String @map("product_id") @db.NVarChar(30)
+  nameSnapshot   String @map("name_snapshot") @db.NVarChar(200)
+  unitPricePence Int    @map("unit_price_pence")
+  quantity       Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  product Product @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id        String   @id @default(cuid()) @db.NVarChar(30)
+  orderId   String   @map("order_id") @db.NVarChar(30)
+  status    String   @db.NVarChar(30)
+  changedAt DateTime @default(now()) @map("changed_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([orderId])
+  @@map("order_status_history")
+}
+
+/// No card details are ever stored: Stripe holds them.
+model Payment {
+  id                  String   @id @default(cuid()) @db.NVarChar(30)
+  orderId             String   @map("order_id") @db.NVarChar(30)
+  provider            String   @db.NVarChar(30)
+  method              String   @db.NVarChar(30)
+  amountPence         Int      @map("amount_pence")
+  status              String   @db.NVarChar(30)
+  stripePaymentIntent String?  @map("stripe_payment_intent") @db.NVarChar(255)
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model WishlistItem {
+  userId    String   @map("user_id") @db.NVarChar(30)
+  productId String   @map("product_id") @db.NVarChar(30)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  // The pair is the key, so a product can only be on a person's wishlist once.
+  @@id([userId, productId])
+  @@map("wishlist_items")
+}

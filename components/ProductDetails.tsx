@@ -50,7 +50,7 @@ export default function ProductDetails({ product }: { product: Product }) {
         </p>
         <p className="mt-6 text-lg leading-relaxed text-ink-700">{product.description}</p>
 
-        {product.soldOut ? (
+        {product.stock <= 0 ? (
           <div className="mt-8 rounded-xl bg-surface p-5">
             <p className="font-display text-2xl font-bold tracking-wide uppercase italic">Sold out</p>
             <p className="mt-1 text-muted-foreground">
@@ -62,6 +62,9 @@ export default function ProductDetails({ product }: { product: Product }) {
           </div>
         ) : (
           <div className="mt-8 space-y-4">
+            <p className="text-sm font-semibold text-ink-700">
+              {product.stock <= 5 ? `Only ${product.stock} left` : `${product.stock} in stock`}
+            </p>
             <div className="flex items-center gap-4">
               <span className="font-display text-xl font-bold tracking-wide uppercase italic">Quantity</span>
               <QuantityStepper value={qty} onChange={setQty} label={name} />

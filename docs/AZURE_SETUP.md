@@ -137,6 +137,119 @@ BASE_URL=https://<default domain> npm run test:e2e
 
 Then take the screenshots listed in [evidence/README.md](evidence/README.md).
 
+## 5. Azure SQL database (Phase 2)
+
+Do this **before** the Phase 2 code reaches `main`: the shop pages need the database.
+
+### Create the database
+
+Choose one:
+
+| Option | Good | Watch out for |
+|---|---|---|
+| **Free offer** (serverless) | No charge within the monthly allowance (100,000 vCore seconds, 32 GB) | Pauses after 15 idle minutes, so the first visit afterwards is slow or fails. Open the site a few minutes before a demo |
+| **Basic** tier (DTU) | Stays awake, predictable | Costs money every month |
+
+For the free offer, open <https://aka.ms/azuresqlhub> and select **Start free**. Otherwise choose
+**Azure SQL Database > SQL databases > + Create > SQL database**.
+
+1. **Resource group**: `cloudcart-rg`. **Database name**: `cloudcart`.
+2. **Server > Create new**: a unique name such as `cloudcart-sql-<your initials>`, the **same region**
+   as the web app, **Use SQL authentication**, an admin login and a long password. Keep to letters,
+   numbers, `-` and `_` in the password, so it needs no escaping in the connection string. Store it in a
+   password manager.
+3. Free offer: at the limit, choose **Auto-pause the database until next month**, so you are never
+   charged.
+4. **Review + create**, then **Create**.
+
+### Network access
+
+Open the **SQL server** (not the database), then **Security > Networking**:
+
+- **Public network access**: selected networks.
+- Add a firewall rule for **your computer's IP address** (needed for step "Create the tables").
+- Tick **Allow Azure services and resources to access this server**, so App Service can connect.
+- **Minimum TLS version**: 1.2 or higher.
+
+"Allow Azure services" lets connections from any Azure resource, including other customers', reach the
+login prompt. The password still protects the data. A private endpoint would close this and is a
+sensible future improvement to mention.
+
+### Create the tables and sample data
+
+From the `cloudcart` folder. The first command waits for you to paste the **admin** connection string
+and keeps it off the screen and out of your shell history:
+
+```text
+sqlserver://<server>.database.windows.net:1433;database=cloudcart;user=<admin login>;password=<password>;encrypt=true;connectionTimeout=30000
+```
+
+```bash
+read -rs DATABASE_URL && export DATABASE_URL
+```
+
+```bash
+npm run db:deploy
+```
+
+```bash
+npm run db:seed
+```
+
+```bash
+unset DATABASE_URL
+```
+
+A value set this way takes priority over `.env.local`, but only in that terminal window. Afterwards,
+check in the portal's **Query editor** that the tables and 12 products are in the Azure database.
+
+### Give the app its own limited user
+
+The website only needs to read and write rows, so it should not log in as the administrator. In the
+**database**, open **Query editor**, sign in as the admin and run this with your own new password:
+
+```sql
+CREATE USER cloudcart_app WITH PASSWORD = '<a new long password>';
+ALTER ROLE db_datareader ADD MEMBER cloudcart_app;
+ALTER ROLE db_datawriter ADD MEMBER cloudcart_app;
+```
+
+### Connect the web app
+
+In the web app, **Settings > Environment variables > App settings**, add `DATABASE_URL`:
+
+```text
+sqlserver://<server>.database.windows.net:1433;database=cloudcart;user=cloudcart_app;password=<app password>;encrypt=true;connectionTimeout=30000
+```
+
+**Apply**. Do not add `trustServerCertificate=true`: it would switch off certificate checking.
+`connectionTimeout` is in milliseconds. This value moves into Key Vault in Phase 6.
+
+### Release Phase 2 and check it
+
+```bash
+git switch main
+```
+
+```bash
+git merge phase-2-azure-sql
+```
+
+```bash
+git push
+```
+
+Then open the site. To show stock updating live, run this in **Query editor** and refresh the Desk
+Lamp page:
+
+```sql
+UPDATE inventory SET stock = 2, updated_at = SYSUTCDATETIME()
+WHERE product_id = (SELECT id FROM products WHERE slug = 'desk-lamp');
+```
+
+Later changes to the database design are applied with `npm run db:deploy` (as the admin) before the
+code that needs them is pushed.
+
 ## Troubleshooting
 
 Start with **Monitoring > Log stream** in the web app.
@@ -147,10 +260,11 @@ Start with **Monitoring > Log stream** in the web app.
 | "Application Error" or 503 | Startup command wrong or missing |
 | Deploy step fails with 401 or 403 | SCM basic auth is off, or the publish profile was downloaded before the settings in step 2. Download it again and update the secret |
 | Deploy succeeds but the old site shows | Wait a minute for the restart, then refresh |
+| Every shop page shows "Something went wrong" | `DATABASE_URL` missing or wrong, firewall blocks Azure services, tables not created, or a free database waking up (Log stream shows which) |
 | Checkout returns an error | `STRIPE_SECRET_KEY` missing or not a test key, or Stripe Tax not set up in test mode (Log stream shows which) |
 | After paying, Stripe sends you to the wrong address | `SITE_URL` missing or wrong |
 
 ## Later phases
 
-Database (Phase 2), Stripe webhook (Phase 3), Google sign-in (Phase 4), Blob Storage (Phase 5), and
+Stripe webhook (Phase 3), Google sign-in (Phase 4), Blob Storage (Phase 5), and
 Front Door, autoscale, Application Insights and Key Vault (Phase 6) will be added to this file.

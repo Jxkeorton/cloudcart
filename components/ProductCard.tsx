@@ -20,6 +20,7 @@ export default function ProductCard({ product, priority = false, headingLevel: H
   const add = useCartStore((s) => s.add)
   const { name } = product
   const href = `/product/${product.slug}`
+  const soldOut = product.stock <= 0
 
   return (
     <article className="group">
@@ -34,12 +35,12 @@ export default function ProductCard({ product, priority = false, headingLevel: H
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         </Link>
-        {product.soldOut && (
+        {soldOut && (
           <Badge className="absolute top-3 left-3 rounded-sm bg-ink-800 px-2.5 py-1 font-display text-sm tracking-widest text-white uppercase italic">
             Sold out
           </Badge>
         )}
-        {!product.soldOut && (
+        {!soldOut && (
           <Button
             type="button"
             size="icon"

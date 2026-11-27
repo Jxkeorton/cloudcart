@@ -10,7 +10,8 @@ export interface Product {
   description: string
   /** Price in pounds, e.g. 24.99. Converted to whole pence before it is sent to Stripe. */
   price: number
-  soldOut: boolean
+  /** Units available right now, read from the inventory table on each request. */
+  stock: number
   categorySlug: string
   categoryName: string
   /** A path under /public for the placeholder images; a Blob Storage URL once images are uploaded. */

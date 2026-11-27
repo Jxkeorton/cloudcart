@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    // Name, price and availability always come from the server, never from the browser.
+    // Name, price and stock always come from the database, never from the browser.
     const products = await getProductsForCheckout([...quantities.keys()])
     const byId = new Map(products.map((p) => [p.id, p]))
 
@@ -33,7 +33,10 @@ export async function POST(request: Request) {
     for (const [id, quantity] of quantities) {
       const product = byId.get(id)
       if (!product) return fail('An item in your cart is no longer available.', 409)
-      if (product.soldOut) return fail(`${product.name} is sold out.`, 409)
+      if (product.stock <= 0) return fail(`${product.name} is sold out.`, 409)
+      if (product.stock < quantity) {
+        return fail(`Only ${product.stock} of ${product.name} left. Lower the quantity.`, 409)
+      }
 
       lineItems.push({
         price_data: {
@@ -45,7 +48,8 @@ export async function POST(request: Request) {
           },
           unit_amount: Math.round(product.price * 100),
         },
-        adjustable_quantity: { enabled: true, minimum: 1 },
+        // The customer can change the quantity on Stripe's page, so cap it at what is in stock.
+        adjustable_quantity: { enabled: true, minimum: 1, maximum: Math.min(MAX_QUANTITY, product.stock) },
         quantity,
       })
     }

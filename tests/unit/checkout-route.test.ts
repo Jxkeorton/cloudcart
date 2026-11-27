@@ -13,7 +13,7 @@ const storedProduct = (over: Record<string, unknown> = {}) => ({
   id: 'p1',
   name: 'Desk Lamp',
   price: 40,
-  soldOut: false,
+  stock: 100,
   imageUrl: 'https://cdn.example/product.jpg',
   ...over,
 })
@@ -66,12 +66,56 @@ describe('POST /api/checkout: products', () => {
   })
 
   it('rejects a sold-out product and names it', async () => {
-    getProductsForCheckout.mockResolvedValue([storedProduct({ soldOut: true })])
+    getProductsForCheckout.mockResolvedValue([storedProduct({ stock: 0 })])
     const res = await post({ items: [{ id: 'p1', quantity: 1 }] })
 
     expect(res.status).toBe(409)
     expect((await res.json()).error).toContain('Desk Lamp')
     expect(createSession).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/checkout: stock', () => {
+  it('rejects more units than are in stock and says how many are left', async () => {
+    getProductsForCheckout.mockResolvedValue([storedProduct({ stock: 2 })])
+    const res = await post({ items: [{ id: 'p1', quantity: 3 }] })
+
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toContain('Only 2 of Desk Lamp left')
+    expect(createSession).not.toHaveBeenCalled()
+  })
+
+  it('checks stock against the combined quantity of duplicate lines', async () => {
+    getProductsForCheckout.mockResolvedValue([storedProduct({ stock: 3 })])
+    const res = await post({ items: [{ id: 'p1', quantity: 2 }, { id: 'p1', quantity: 2 }] })
+
+    expect(res.status).toBe(409)
+  })
+
+  it('allows buying exactly the last units', async () => {
+    getProductsForCheckout.mockResolvedValue([storedProduct({ stock: 2 })])
+    const res = await post({ items: [{ id: 'p1', quantity: 2 }] })
+
+    expect(res.status).toBe(200)
+  })
+
+  it("stops the quantity on Stripe's page going above the stock", async () => {
+    getProductsForCheckout.mockResolvedValue([storedProduct({ stock: 4 })])
+    await post({ items: [{ id: 'p1', quantity: 1 }] })
+
+    expect(createSession.mock.calls[0][0].line_items[0].adjustable_quantity).toEqual({
+      enabled: true,
+      minimum: 1,
+      maximum: 4,
+    })
+  })
+
+  it('returns a 500 with a safe message when the database cannot be reached', async () => {
+    getProductsForCheckout.mockRejectedValue(new Error('Login failed for user secret_admin'))
+    const res = await post({ items: [{ id: 'p1', quantity: 1 }] })
+
+    expect(res.status).toBe(500)
+    expect((await res.json()).error).not.toContain('secret_admin')
   })
 })
 

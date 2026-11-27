@@ -59,6 +59,8 @@ test.describe('storefront', () => {
     const response = await page.goto('/product/this-product-does-not-exist')
     expect(response?.status()).toBe(404)
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+
+    expect((await page.goto('/category/not-a-category'))?.status()).toBe(404)
   })
 
   test('the success page redirects home without a session id', async ({ page }) => {
@@ -88,6 +90,11 @@ test.describe('storefront', () => {
     await page.goto('/product/throw-blanket')
     await expect(page.getByText('Sold out', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add to bag' })).toHaveCount(0)
+  })
+
+  test('a product page shows how much stock there is', async ({ page }) => {
+    await page.goto('/product/beanie-hat')
+    await expect(page.getByText(/^(Only \d+ left|\d+ in stock)$/)).toBeVisible()
   })
 
   test('the health check responds', async ({ request }) => {

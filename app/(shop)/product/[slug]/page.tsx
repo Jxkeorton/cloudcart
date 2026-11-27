@@ -6,14 +6,9 @@ import Container from '@/components/Container'
 import ProductCard from '@/components/ProductCard'
 import ProductDetails from '@/components/ProductDetails'
 import SectionHeading from '@/components/SectionHeading'
-import { getProduct, getProductSlugs, getRelatedProducts } from '@/lib/db'
+import { getProduct, getRelatedProducts } from '@/lib/db'
 
 type Props = { params: Promise<{ slug: string }> }
-
-export async function generateStaticParams() {
-  const slugs = await getProductSlugs()
-  return slugs.map((slug) => ({ slug }))
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params

@@ -1,14 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import CollectionPage from '@/components/CollectionPage'
-import { getCategories, getCategory, getProducts } from '@/lib/db'
+import { getCategory, getProducts } from '@/lib/db'
 
 type Props = { params: Promise<{ slug: string }> }
-
-export async function generateStaticParams() {
-  const categories = await getCategories()
-  return categories.map(({ slug }) => ({ slug }))
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = await getCategory((await params).slug)

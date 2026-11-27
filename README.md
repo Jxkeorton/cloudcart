@@ -9,34 +9,59 @@ designed to be deployed on **Microsoft Azure**. Payments use Stripe **test mode*
 |---|---|---|
 | 0 | Project set up: storefront, cart, checkout, health check | Done |
 | 1 | Deploy to Azure App Service with CI/CD | Files ready; Azure and GitHub setup still to do |
-| 2 | Azure SQL data layer | Not started |
+| 2 | Azure SQL data layer | Code done and tested locally; Azure database still to create |
 | 3 | Orders, Stripe webhook, order tracking | Not started |
 | 4 | Sign-in with MFA and Google OAuth | Not started |
 | 5 | Wishlist and admin | Not started |
 | 6 | Front Door, autoscale, monitoring, load test | Not started |
 | 7 | Security, GDPR and documentation | Not started |
 
-The catalogue is currently sample data (`lib/db/sample-data.ts`) until Phase 2.
+The catalogue is stored in SQL Server (Azure SQL when deployed). Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Stack
 
 Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, zustand, zod, Stripe,
-Vitest and Playwright. Node 24.
+Prisma 7 with SQL Server, Vitest and Playwright. Node 24.
 
 ## Run it
 
 ```bash
 npm install
-cp .env.example .env.local   # then add your Stripe test key
+cp .env.example .env.local   # then set DATABASE_URL and your Stripe test key
+npm run db:deploy            # create the tables
+npm run db:seed              # add the sample products
 npm run dev                  # http://localhost:3000
 ```
 
-The site works without a Stripe key; only checkout needs one.
+The site needs a database. Only checkout needs a Stripe key.
+
+### A local database
+
+With Docker running, start SQL Server (choose your own password; by running it you accept
+Microsoft's SQL Server licence for the free Developer edition):
+
+```bash
+docker run -d --name cloudcart-sql --platform linux/amd64 -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD='<password>' -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2022-latest
+```
+
+Then in `.env.local`:
+
+```text
+DATABASE_URL="sqlserver://localhost:14333;database=cloudcart;user=sa;password=<password>;encrypt=true;trustServerCertificate=true"
+```
+
+Later, start it again with `docker start cloudcart-sql`.
+
+### Changing the database design
+
+Edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <what-changed>` against the local
+database. Commit the new folder in `prisma/migrations`.
 
 ## Environment variables
 
 | Name | Required | Purpose |
 |---|---|---|
+| `DATABASE_URL` | yes | SQL Server connection string (see `.env.example`) |
 | `STRIPE_SECRET_KEY` | for checkout | Test-mode key only; the app refuses anything not starting `sk_test_` |
 | `STRIPE_SHIPPING_RATE_ID` | no | Test-mode shipping rate added to checkout |
 | `SITE_URL` | on Azure | Public address, used for Stripe return URLs and the sitemap |
@@ -47,7 +72,7 @@ The site works without a Stripe key; only checkout needs one.
 npm run typecheck
 npm run lint
 npm test                              # unit tests
-npm run build && npm run test:e2e     # browser tests, using the installed Chrome
+npm run build && npm run test:e2e     # browser tests: needs a seeded database and the installed Chrome
 BASE_URL=https://<app>.azurewebsites.net npm run test:e2e   # against a deployed site
 ```
 
@@ -65,9 +90,11 @@ and deploys to Azure App Service. One-time portal and GitHub steps are in
 
 ## How it works
 
-- **Pages** (`app/(shop)`) read the catalogue through the data layer in `lib/db`.
+- **Pages** (`app/(shop)`) are rendered on each request and read the catalogue through the data layer
+  in `lib/db`, so stock is always current.
 - **Cart** (`lib/cart-store.ts`) is saved in the browser. Quantities are limited to 1 to 20.
 - **Checkout** (`app/api/checkout/route.ts`) accepts only product ids and quantities. Names, prices and
-  availability are looked up on the server, so an edited cart cannot change what is charged.
+  stock are looked up in the database, so an edited cart cannot change what is charged or buy more than
+  is in stock.
 - **Confirmation** (`app/(shop)/success`) asks Stripe whether the session is paid before confirming.
 - **Health check** (`GET /api/health`) is used by Azure to decide whether an instance is healthy.

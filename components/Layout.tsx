@@ -20,7 +20,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
       </div>
       <Header categories={categories} />
       <main id="main">{children}</main>
-      <Footer />
+      <Footer categories={categories} />
       <CartSheet />
     </>
   )

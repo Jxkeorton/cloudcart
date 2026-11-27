@@ -12,3 +12,12 @@ IDs, email addresses and any key or password. Never use **Show values** while ca
 | `01-live-site.png` | The home page with the `https://` address visible | |
 | `01-health-check.png` | Health check enabled with path `/api/health` | |
 | `01-github-actions.png` | A successful "Deploy to Azure" run | |
+
+## Phase 2: Azure SQL
+
+| File name | What to capture | Caption (fill in) |
+|---|---|---|
+| `02-sql-database.png` | The database overview showing tier and region | |
+| `02-sql-firewall.png` | Server networking rules (blur your IP address) | |
+| `02-sql-tables.png` | Query editor listing the tables | |
+| `02-live-stock.png` | The same product page before and after a stock change | |

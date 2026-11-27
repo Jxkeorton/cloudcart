@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "postinstall": "prisma generate",
     "build": "next build",
     "postbuild": "node scripts/prepare-standalone.mjs",
     "start": "node --env-file-if-exists=.env.local .next/standalone/server.js",
@@ -11,9 +12,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed"
   },
   "dependencies": {
+    "@prisma/adapter-mssql": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@tailwindcss/postcss": "^4.3.3",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
@@ -40,10 +45,15 @@
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.4.6",
     "jsdom": "^29.1.1",
+    "prisma": "7.10.1",
+    "tsx": "4.23.15",
     "typescript": "^5.9.0",
     "vitest": "^5.0.3"
   },
   "engines": {
     "node": "24.x"
+  },
+  "overrides": {
+    "effect": "^3.22.5"
   }
 }
