@@ -7,6 +7,7 @@ import ClearCart from '@/components/ClearCart'
 import Container from '@/components/Container'
 import OrderSummary from '@/components/OrderSummary'
 import { Button } from '@/components/ui/button'
+import { getCurrentUser } from '@/lib/auth/session'
 import { getOrderBySession } from '@/lib/db/orders'
 import { orderReference } from '@/lib/order-status'
 import { getStripe } from '@/lib/stripe'
@@ -57,6 +58,8 @@ export default async function Success({ searchParams }: Props) {
   const email = session.customer_details?.email
   // Saved by the Stripe webhook, which can arrive a moment after the customer does.
   const order = await getOrderBySession(session.id)
+  const user = await getCurrentUser()
+  const canTrack = Boolean(order?.userId && order.userId === user?.id)
 
   return (
     <Container className="grid min-h-[60vh] place-items-center py-16">
@@ -86,6 +89,11 @@ export default async function Success({ searchParams }: Props) {
             We&apos;re saving your order. It will appear here in a moment.
           </p>
         )}
+        {order && !order.userId && (
+          <p className="mt-4 text-muted-foreground">
+            You checked out as a guest. Sign in before your next order to track it here.
+          </p>
+        )}
         <p className="mt-4 text-muted-foreground">
           Questions about your order?{' '}
           <Link href="/contact" className="font-semibold text-brand-600 underline underline-offset-4">
@@ -94,7 +102,7 @@ export default async function Success({ searchParams }: Props) {
           .
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          {order && (
+          {order && canTrack && (
             <Button asChild size="lg">
               <Link href={`/account/orders/${order.id}`}>Track this order</Link>
             </Button>

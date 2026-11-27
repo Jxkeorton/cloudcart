@@ -2,30 +2,27 @@
  * Proves the order rules against a real SQL Server: one order per payment, and stock that is
  * never oversold even when requests arrive at the same moment.
  */
-import { existsSync } from 'node:fs'
+import { requireLocalDatabase } from './local-database'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getDb } from '@/lib/db/client'
 import {
   getOrderBySession,
-  getOrderForSessions,
+  getOrderForUser,
+  getOrdersForUser,
   recordPaidOrder,
   setOrderStatus,
   type PaidOrder,
 } from '@/lib/db/orders'
 
-if (existsSync('.env.local')) process.loadEnvFile('.env.local')
-
-// These tests write and delete rows, so refuse to touch anything but a database on this machine.
-if (!/^sqlserver:\/\/(localhost|127\.0\.0\.1)[:;]/.test(process.env.DATABASE_URL ?? '')) {
-  throw new Error('Integration tests only run against a local database (DATABASE_URL on localhost)')
-}
+requireLocalDatabase()
 
 const A = 'itest-product-a'
 const B = 'itest-product-b'
 const db = getDb()
 
-const paid = (session: string, items: [string, number][]): PaidOrder => ({
+const paid = (session: string, items: [string, number][], userId: string | null = null): PaidOrder => ({
   stripeSessionId: `cs_test_itest${session}`,
+  userId,
   totalPence: 1000,
   email: 'buyer@example.com',
   shipping: { name: null, line1: null, line2: null, city: null, postcode: null, country: null },
@@ -45,6 +42,7 @@ async function cleanUp() {
   await db.order.deleteMany({ where: testOrders })
   await db.product.deleteMany({ where: { id: { in: [A, B] } } })
   await db.category.deleteMany({ where: { id: 'itest' } })
+  await db.user.deleteMany({ where: { email: { endsWith: '@itest-orders.example' } } })
 }
 
 beforeAll(async () => {
@@ -146,12 +144,21 @@ describe('tracking', () => {
     expect(order?.statusHistory.map((h) => h.status)).toEqual(['placed', 'packed'])
   })
 
-  it('shows an order only to the checkout that made it', async () => {
-    await recordPaidOrder(paid('8', [[A, 1]]))
+  it('shows an order only to the customer who placed it', async () => {
+    const [buyer, other] = await Promise.all(
+      ['buyer', 'other'].map((name) => db.user.create({ data: { email: `${name}@itest-orders.example` } })),
+    )
+    await recordPaidOrder(paid('8', [[A, 1]], buyer.id))
     const { id } = (await getOrderBySession('cs_test_itest8'))!
 
-    expect(await getOrderForSessions(id, ['cs_test_itest8'])).not.toBeNull()
-    expect(await getOrderForSessions(id, ['cs_test_someoneelse'])).toBeNull()
-    expect(await getOrderForSessions(id, [])).toBeNull()
+    expect(await getOrderForUser(id, buyer.id)).not.toBeNull()
+    expect(await getOrdersForUser(buyer.id)).toHaveLength(1)
+    expect(await getOrderForUser(id, other.id)).toBeNull()
+    expect(await getOrdersForUser(other.id)).toEqual([])
+  })
+
+  it('still saves a paid order if the account no longer exists', async () => {
+    expect(await recordPaidOrder(paid('9', [[A, 1]], 'deleted-account'))).toBe('created')
+    expect((await getOrderBySession('cs_test_itest9'))?.userId).toBeNull()
   })
 })

@@ -4,21 +4,21 @@ import AutoRefresh from '@/components/AutoRefresh'
 import Container from '@/components/Container'
 import SectionHeading from '@/components/SectionHeading'
 import { Button } from '@/components/ui/button'
-import { getBrowserSessionIds } from '@/lib/browser-orders'
-import { getOrdersForSessions } from '@/lib/db/orders'
+import { requireUser } from '@/lib/auth/session'
+import { getOrdersForUser } from '@/lib/db/orders'
 import { formatDateTime, formatPrice } from '@/lib/format'
 import { STATUS_LABELS, orderReference } from '@/lib/order-status'
 
 export const metadata: Metadata = { title: 'Your orders', robots: { index: false } }
 
 export default async function Orders() {
-  const sessionIds = await getBrowserSessionIds()
-  const orders = sessionIds.length > 0 ? await getOrdersForSessions(sessionIds) : []
+  const user = await requireUser('/account/orders')
+  const orders = await getOrdersForUser(user.id)
 
   return (
     <Container className="py-12 md:py-16">
       <SectionHeading as="h1" title="Your orders" className="mb-10">
-        Orders placed in this browser appear here.
+        Orders placed while signed in appear here.
       </SectionHeading>
 
       {orders.length === 0 ? (

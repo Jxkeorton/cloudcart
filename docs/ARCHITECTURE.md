@@ -1,6 +1,6 @@
 # Architecture
 
-What is built so far (Phases 0 to 3). Phase 6 adds Front Door, autoscale, Key Vault and
+What is built so far (Phases 0 to 4). Phase 6 adds Front Door, autoscale, Key Vault and
 Application Insights; Phase 7 completes this document.
 
 ```mermaid
@@ -9,6 +9,7 @@ flowchart LR
   App -->|TLS| SQL[(Azure SQL Database)]
   App -->|HTTPS| Stripe[Stripe, test mode]
   Stripe -->|signed webhook| App
+  App -->|OpenID Connect| Google[Google sign-in]
   GitHub[GitHub Actions] -->|build and deploy| App
 ```
 
@@ -74,10 +75,31 @@ sequenceDiagram
   the order is saved and marked "review", because the money has been taken.
 - **Retries**: if saving fails, the app replies with an error and Stripe sends the event again.
 - **Tracking** uses polling: simple, and it works with any number of instances.
-- **Order privacy** before sign-in: an httpOnly cookie holds the browser's own checkout ids.
+- **Order privacy**: signed-in customers see only their own orders. Guests can buy, and see their
+  order on the confirmation page.
 - **Tested** against a real SQL Server in `tests/integration`, including simultaneous requests.
 
 Expired checkouts are only logged: no stock was held, so there is nothing to undo.
+
+## Sign-in
+
+| Choice | Reason |
+|---|---|
+| Auth.js, sessions in an encrypted cookie (JWT) | Any instance can read the session, so scaling out needs no shared session store |
+| Argon2id password hashes | Deliberately slow to guess if the database leaks |
+| Google OAuth with PKCE | Customers need no new password; the app never sees their Google password |
+| Authenticator app codes (TOTP) | A stolen password alone is not enough. Works for password and Google sign-in |
+| Rate limits stored in Azure SQL | Shared by all instances, unlike a counter in one server's memory |
+
+- Until a two-step code is entered, a signed-in session gives access to nothing.
+- Each code works once. Two-step secrets are encrypted (AES-256-GCM) with a key kept outside the
+  database.
+- Admin rights are read from the database on every request.
+- A Google sign-in is never merged into an existing password account, because registration does not
+  verify email addresses and that would allow account takeover.
+
+Auth.js v5 is still labelled beta and its maintainers now suggest Better Auth for new projects. It was
+kept for its database-free sessions; moving is a possible future step.
 
 ## Security so far
 
@@ -87,7 +109,9 @@ Expired checkouts are only logged: no stock was held, so there is nothing to und
 - Checkout trusts only product ids and quantities from the browser.
 - Only Stripe test-mode keys are accepted.
 - Webhooks must carry a valid Stripe signature. Session ids are kept out of the logs.
-- The payments page is switched off unless deliberately enabled; admin sign-in replaces this in Phase 4.
+- Account pages need a signed-in user; admin pages need an administrator.
+- Security headers: content security policy, HTTPS only (HSTS), no framing, no type guessing.
+- Sign-in, registration and code entry are rate limited.
 
 ## Known limitations and future improvements
 
@@ -95,5 +119,8 @@ Expired checkouts are only logged: no stock was held, so there is nothing to und
   endpoint.
 - The app signs in to SQL with a password. A managed identity would remove it.
 - Stock is not held during payment. Reserving it would prevent "review" orders.
-- Order history is tied to one browser until accounts exist.
+- Email addresses are not verified and there is no password reset or backup codes (both need email
+  or extra storage).
+- A stolen session cookie works until it expires (8 hours).
+- The content security policy allows inline scripts; per-request nonces would tighten it.
 - One region only.

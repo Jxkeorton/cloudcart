@@ -1,11 +1,11 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import type Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe'
 import { getProductsForCheckout } from '@/lib/db'
 import { MAX_QUANTITY } from '@/lib/constants'
 import { APP_TAG } from '@/lib/stripe-order'
-import { ORDER_COOKIE, addToOrderCookie, orderCookieOptions } from '@/lib/order-cookie'
+import { getCurrentUser } from '@/lib/auth/session'
 
 const bodySchema = z.object({
   items: z
@@ -16,7 +16,7 @@ const bodySchema = z.object({
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status })
 
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return fail('Invalid cart.', 400)
 
@@ -63,13 +63,16 @@ export async function POST(request: NextRequest) {
     const origin = process.env.SITE_URL || new URL(request.url).origin
     // Optional: a shipping rate (shr_...) created in the Stripe test dashboard.
     const shippingRate = process.env.STRIPE_SHIPPING_RATE_ID
+    // Guests can buy too. A signed-in customer's order is linked to their account.
+    const user = await getCurrentUser()
     const session = await getStripe().checkout.sessions.create({
       submit_type: 'pay',
       mode: 'payment',
       // Two ways to pay: card (including Apple Pay and Google Pay) and Stripe's Link.
       // Link must also be switched on in the Stripe dashboard.
       allowed_payment_method_types: ['card', 'link'],
-      metadata: { app: APP_TAG },
+      metadata: { app: APP_TAG, ...(user ? { userId: user.id } : {}) },
+      ...(user ? { customer_email: user.email } : {}),
       billing_address_collection: 'required',
       shipping_address_collection: { allowed_countries: ['GB'] },
       ...(shippingRate ? { shipping_options: [{ shipping_rate: shippingRate }] } : {}),
@@ -80,11 +83,7 @@ export async function POST(request: NextRequest) {
       automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === 'true' },
     })
 
-    // Remember this checkout so this browser can see the resulting order.
-    const response = NextResponse.json({ url: session.url })
-    const remembered = request.cookies.get(ORDER_COOKIE)?.value
-    response.cookies.set(ORDER_COOKIE, addToOrderCookie(remembered, session.id), orderCookieOptions)
-    return response
+    return NextResponse.json({ url: session.url })
   } catch (error) {
     console.error('Checkout failed', error)
     return fail('Could not start checkout. Please try again.', 500)

@@ -16,11 +16,21 @@ label differs, use the search box at the top of the app's menu.
 | UK South | Close to the users, and keeps data in the UK |
 | GitHub Actions | Every push is checked, built and deployed the same way |
 
-## Cost warning
+## Costs: start free
 
-An S1 plan is billed for as long as it exists, **even if the web app is stopped**. Check the price
-shown when you pick the plan, compare it with your remaining credit, and delete the resource group
-once marking is finished. A budget alert (**Cost Management > Budgets**) is worth adding.
+You can deploy and test everything up to Phase 4 on free tiers, then pay only while demonstrating
+scaling.
+
+| Resource | To start | For Phase 6 |
+|---|---|---|
+| App Service plan | **Free F1**: one shared instance, 60 CPU minutes a day, sleeps when idle, no Always On or autoscale | **Standard S1** |
+| Azure SQL | **Free offer** (section 5) | Free offer |
+| Front Door | Not needed | Billed while it exists |
+
+- Change tier later from the plan's **Scale up** page; nothing is rebuilt.
+- A paid plan is billed for as long as it exists, **even if the web app is stopped**. Check the price
+  shown before choosing it, and delete or scale down paid resources after collecting evidence.
+- Add a budget alert (**Cost Management > Budgets**).
 
 ## 1. Create the resource group, plan and web app
 
@@ -35,7 +45,8 @@ once marking is finished. A budget alert (**Cost Management > Budgets**) is wort
    - **Operating System**: **Linux**.
    - **Region**: **UK South**.
    - **App Service plan**: **Create new**, named `cloudcart-plan`.
-   - **Pricing plan**: **Standard S1** (use **Explore pricing plans** if it is not listed).
+   - **Pricing plan**: **Free F1** to start (see Costs above), or **Standard S1**. Use **Explore
+     pricing plans** if the one you want is not listed.
 3. If there is a **Deployment** tab, leave GitHub continuous deployment **off**: this repository
    already has its own workflow. Application Insights can stay off until Phase 6.
 4. **Review + create**, then **Create**, then **Go to resource**.
@@ -46,8 +57,8 @@ once marking is finished. A budget alert (**Cost Management > Budgets**) is wort
 
 - An error mentioning policy or `RequestDisallowedByAzure` means the region is not allowed. Try
   another region, and use the same region for everything else.
-- A quota error for S1 means your subscription cannot create it there. Try another region or request
-  quota. Do not silently drop to Basic, because autoscale will not work; ask your tutor.
+- A quota error for a plan means your subscription cannot create it there. Try another region or
+  request quota. Check early that S1 is available, because autoscale needs Standard or higher.
 
 ## 2. Configure the web app
 
@@ -82,7 +93,7 @@ On the **General settings** (platform) options:
 
 - **SCM Basic Auth Publishing Credentials**: **On** (needed for the publish profile).
 - **FTP Basic Auth Publishing Credentials**: **Off** (not used).
-- **Always On**: **On** (stops the app unloading when idle).
+- **Always On**: **On** (stops the app unloading when idle). Not available on Free F1.
 - **HTTPS Only**: **On**.
 - **Minimum TLS version**: **1.2** or higher.
 
@@ -126,7 +137,8 @@ git push -u origin main
 - `https://<default domain>/` shows the CloudCart home page.
 - `https://<default domain>/api/health` returns `{"ok":true}`.
 - Typing the address with `http://` redirects to `https://`.
-- From your computer, the browser tests pass against the live site. One of them needs
+- From your computer on the `main` branch (`git switch main`), the browser tests pass against the
+  live site. One of them needs
   `STRIPE_SECRET_KEY` to be set in Azure.
 
 ```bash
@@ -139,7 +151,8 @@ Then take the screenshots listed in [evidence/README.md](evidence/README.md).
 
 ## 5. Azure SQL database (Phase 2)
 
-Do this **before** the Phase 2 code reaches `main`: the shop pages need the database.
+Do this **before** the Phase 2 code reaches `main`: the shop pages need the database. The commands
+in sections 5 to 8 need the newest code, so start with `git switch phase-4-auth`.
 
 ### Create the database
 
@@ -225,22 +238,9 @@ sqlserver://<server>.database.windows.net:1433;database=cloudcart;user=cloudcart
 **Apply**. Do not add `trustServerCertificate=true`: it would switch off certificate checking.
 `connectionTimeout` is in milliseconds. This value moves into Key Vault in Phase 6.
 
-### Release Phase 2 and check it
+### Show stock updating live
 
-```bash
-git switch main
-```
-
-```bash
-git merge phase-2-azure-sql
-```
-
-```bash
-git push
-```
-
-Then open the site. To show stock updating live, run this in **Query editor** and refresh the Desk
-Lamp page:
+After the release in section 8, run this in **Query editor** and refresh the Desk Lamp page:
 
 ```sql
 UPDATE inventory SET stock = 2, updated_at = SYSUTCDATETIME()
@@ -263,22 +263,6 @@ any real business. Enter keys yourself; never paste them into code or a chat.
    **Link** are on. Stripe's documentation also calls Link "Onelink".
 3. Leave `STRIPE_AUTOMATIC_TAX` unset unless you have set up Stripe Tax in test mode.
 
-### Release the code
-
-```bash
-git switch main
-```
-
-```bash
-git merge phase-3-orders
-```
-
-```bash
-git push
-```
-
-`phase-3-orders` includes Phase 2, so this releases both.
-
 ### Create the webhook endpoint
 
 1. In the Stripe dashboard (test mode), open **Workbench > Webhooks**
@@ -292,11 +276,14 @@ git push
 
 ### Test a purchase
 
+After the release in section 8:
+
 1. Buy something on the live site with the Stripe test card `4242 4242 4242 4242`, any future date
    and any three-digit code. Never use a real card.
 2. The confirmation page shows the order, the product's stock has dropped, and **Your orders** lists
    it. The dashboard shows the webhook delivery succeeded (200).
-3. Try a second purchase paying with **Link**, so two payment methods are recorded.
+3. Sign in before buying so the order appears in your account. Try a second purchase paying with
+   **Link**, so two payment methods are recorded.
 4. A declined test card is `4000 0000 0000 0002`.
 
 ### Move an order along (until the admin page exists)
@@ -313,18 +300,6 @@ npm run order:advance -- <reference>
 
 The tracking page updates within about five seconds.
 
-### See the payments table
-
-`/admin/payments` has no sign-in yet, so **do not** set `PAYMENTS_ADMIN_ENABLED` on Azure. To show
-live payments safely, run the site on your computer against the Azure database. In the same terminal
-as above:
-
-```bash
-PAYMENTS_ADMIN_ENABLED=true npm run dev
-```
-
-Open <http://localhost:3000/admin/payments>, then close that terminal when finished.
-
 ### Testing webhooks on your computer
 
 Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), then:
@@ -340,9 +315,79 @@ stripe listen --all-snapshot --forward-to localhost:3000/api/stripe/webhook
 Put the `whsec_...` value it prints into `.env.local` as `STRIPE_WEBHOOK_SECRET`, start the site with
 `npm run dev` in another terminal, and buy something with the test card.
 
-## Troubleshooting
+## 7. Sign-in (Phase 4)
 
-Start with **Monitoring > Log stream** in the web app.
+### Secrets
+
+Add these app settings. Make each random value on your computer by running this **twice**, so the two
+differ, and paste each straight into Azure:
+
+```bash
+openssl rand -base64 32
+```
+
+| Name | Value |
+|---|---|
+| `AUTH_SECRET` | first random value (protects session cookies) |
+| `MFA_ENCRYPTION_KEY` | second random value (encrypts two-step secrets). Changing it later breaks existing set-ups |
+| `AUTH_URL` | same as `SITE_URL`. **Required**: without it sign-in return addresses point at the server's internal address |
+
+### Google sign-in
+
+1. Sign in to <https://console.cloud.google.com> and create a project named `CloudCart`.
+2. **Google Auth Platform > Branding**: app name, support email and developer contact.
+3. **Audience**: user type **External**. It can stay in **Testing**; add your own address as a test
+   user.
+4. **Clients > Create client > Web application**. Under **Authorized redirect URIs** add both,
+   exactly:
+
+```text
+https://<default domain>/api/auth/callback/google
+```
+
+```text
+http://localhost:3000/api/auth/callback/google
+```
+
+5. Add the client ID and secret as app settings `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` (and to
+   `.env.local` for local work). The secret is shown only once. Changes can take a few minutes.
+
+The Google button appears only when both settings exist.
+
+## 8. Release and check
+
+1. Create or update the database tables: in the same way as section 5, connect as the **admin** and
+   run `npm run db:deploy` (and `npm run db:seed` the first time). Do this **before** pushing.
+2. Check every setting from sections 2, 5, 6 and 7 is in place.
+3. Release:
+
+```bash
+git switch main
+```
+
+```bash
+git merge phase-4-auth
+```
+
+```bash
+git push
+```
+
+`phase-4-auth` includes Phases 2 and 3.
+
+4. On the live site: create an account, then **Security > Set up two-step sign-in**, sign out and
+   sign in again. Try **Continue with Google** with a Google account whose email you have not
+   already registered with a password.
+5. Make your account an administrator (connected to the database as in section 5), then open
+   `/admin/payments`:
+
+```bash
+npm run user -- make-admin <your email>
+```
+
+A lost phone is handled with `npm run user -- reset-mfa <email>`.
+
+## Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
@@ -352,10 +397,12 @@ Start with **Monitoring > Log stream** in the web app.
 | Deploy succeeds but the old site shows | Wait a minute for the restart, then refresh |
 | Every shop page shows "Something went wrong" | `DATABASE_URL` missing or wrong, firewall blocks Azure services, tables not created, or a free database waking up (Log stream shows which) |
 | Paid, but "We're saving your order" never finishes | Webhook not delivered: check its URL, signing secret and the delivery log in Stripe |
+| Sign-in sends you to `0.0.0.0` or Google shows `redirect_uri_mismatch` | `AUTH_URL` missing, or the redirect URI in Google differs from the site address |
+| Sign-in shows a server error | `AUTH_SECRET` missing, database tables not updated, or (on the Security page) `MFA_ENCRYPTION_KEY` missing |
 | Checkout returns an error | `STRIPE_SECRET_KEY` missing or not a test key, Link not enabled, or `STRIPE_AUTOMATIC_TAX` on without Stripe Tax set up (Log stream shows which) |
 | After paying, Stripe sends you to the wrong address | `SITE_URL` missing or wrong |
 
 ## Later phases
 
-Google sign-in (Phase 4), Blob Storage (Phase 5), and
+Blob Storage (Phase 5), and
 Front Door, autoscale, Application Insights and Key Vault (Phase 6) will be added to this file.

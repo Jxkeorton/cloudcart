@@ -1,0 +1,40 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import Container from '@/components/Container'
+import SectionHeading from '@/components/SectionHeading'
+import { Button } from '@/components/ui/button'
+import { signOutAction } from '@/lib/auth/actions'
+import { requireUser } from '@/lib/auth/session'
+
+export const metadata: Metadata = { title: 'Your account', robots: { index: false } }
+
+export default async function Account() {
+  const user = await requireUser('/account')
+
+  return (
+    <Container className="py-12 md:py-16">
+      <SectionHeading as="h1" title="Your account" className="mb-8">
+        Signed in as {user.name ? `${user.name} (${user.email})` : user.email}
+      </SectionHeading>
+
+      <div className="flex flex-wrap gap-3">
+        <Button asChild size="lg">
+          <Link href="/account/orders">Your orders</Link>
+        </Button>
+        <Button asChild size="lg" variant="secondary">
+          <Link href="/account/security">Security</Link>
+        </Button>
+        {user.isAdmin && (
+          <Button asChild size="lg" variant="secondary">
+            <Link href="/admin/payments">Payments</Link>
+          </Button>
+        )}
+        <form action={signOutAction}>
+          <Button type="submit" size="lg" variant="outline">
+            Sign out
+          </Button>
+        </form>
+      </div>
+    </Container>
+  )
+}

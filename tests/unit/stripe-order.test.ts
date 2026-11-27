@@ -40,12 +40,19 @@ describe('getPaidOrder', () => {
   it('builds the order from what Stripe says was paid', async () => {
     expect(await getPaidOrder('cs_test_1')).toEqual({
       stripeSessionId: 'cs_test_1',
+      userId: null,
       totalPence: 5598,
       email: 'buyer@example.com',
       shipping: { name: 'A Buyer', line1: '1 Road', line2: null, city: 'Cardiff', postcode: 'CF1 1AA', country: 'GB' },
       payment: { method: 'card', stripePaymentIntent: 'pi_1' },
       items: [{ productId: 'p04', name: 'Desk Lamp', unitPricePence: 2799, quantity: 2 }],
     })
+  })
+
+  it('keeps the account that started the checkout', async () => {
+    retrieve.mockResolvedValue(session({ metadata: { app: 'cloudcart', userId: 'user1' } }))
+
+    expect((await getPaidOrder('cs_test_1'))?.userId).toBe('user1')
   })
 
   it.each([

@@ -7,8 +7,8 @@ import Container from '@/components/Container'
 import OrderSummary from '@/components/OrderSummary'
 import OrderTimeline from '@/components/OrderTimeline'
 import SectionHeading from '@/components/SectionHeading'
-import { getBrowserSessionIds } from '@/lib/browser-orders'
-import { getOrderForSessions } from '@/lib/db/orders'
+import { requireUser } from '@/lib/auth/session'
+import { getOrderForUser } from '@/lib/db/orders'
 import { formatDateTime } from '@/lib/format'
 import { orderReference } from '@/lib/order-status'
 
@@ -19,7 +19,8 @@ type Props = { params: Promise<{ id: string }> }
 export default async function OrderPage({ params }: Props) {
   const { id } = await params
   // Someone else's order looks exactly like one that does not exist.
-  const order = await getOrderForSessions(id, await getBrowserSessionIds())
+  const user = await requireUser(`/account/orders/${encodeURIComponent(id)}`)
+  const order = await getOrderForUser(id, user.id)
   if (!order) notFound()
 
   return (

@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { NextRequest } from 'next/server'
 
 const getProductsForCheckout = vi.fn()
 const createSession = vi.fn()
+const getCurrentUser = vi.fn()
 
 vi.mock('@/lib/db', () => ({ getProductsForCheckout }))
+vi.mock('@/lib/auth/session', () => ({ getCurrentUser }))
 vi.mock('@/lib/stripe', () => ({ getStripe: () => ({ checkout: { sessions: { create: createSession } } }) }))
 
 const { POST } = await import('@/app/api/checkout/route')
@@ -19,18 +20,18 @@ const storedProduct = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-const post = (body: unknown, url = 'https://www.example.com/api/checkout', cookie = '') =>
+const post = (body: unknown, url = 'https://www.example.com/api/checkout') =>
   POST(
-    new NextRequest(url, {
+    new Request(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', cookie },
+      headers: { 'content-type': 'application/json' },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     }),
   )
 
 beforeEach(() => {
   getProductsForCheckout.mockResolvedValue([storedProduct()])
-  createSession.mockResolvedValue({ id: 'cs_test_123', url: 'https://checkout.stripe.com/pay/cs_test_123' })
+  createSession.mockResolvedValue({ url: 'https://checkout.stripe.com/pay/cs_test_123' })
   vi.stubEnv('STRIPE_SHIPPING_RATE_ID', '')
   vi.stubEnv('SITE_URL', '')
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -192,15 +193,13 @@ describe('POST /api/checkout: Stripe session', () => {
     expect(params.line_items[0].price_data.product_data.metadata).toEqual({ productId: 'p1' })
   })
 
-  it('remembers the checkout in an httpOnly cookie, keeping earlier ones', async () => {
-    const res = await post(
-      { items: [{ id: 'p1', quantity: 1 }] },
-      'https://shop.example/api/checkout',
-      'cloudcart_orders=cs_test_older',
-    )
+  it("links a signed-in customer's checkout to their account", async () => {
+    getCurrentUser.mockResolvedValue({ id: 'user1', email: 'buyer@example.com' })
+    await post({ items: [{ id: 'p1', quantity: 1 }], userId: 'someone-else' })
 
-    expect(res.cookies.get('cloudcart_orders')?.value).toBe('cs_test_123,cs_test_older')
-    expect(res.headers.get('set-cookie')).toMatch(/HttpOnly/i)
+    const [params] = createSession.mock.calls[0]
+    expect(params.metadata).toEqual({ app: 'cloudcart', userId: 'user1' })
+    expect(params.customer_email).toBe('buyer@example.com')
   })
 
   it('prefers SITE_URL for the return URLs, for use behind the Azure front end', async () => {

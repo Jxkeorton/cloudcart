@@ -6,6 +6,8 @@ import { getDb } from './client'
 /** A payment Stripe has confirmed, in the shape we store it. */
 export interface PaidOrder {
   stripeSessionId: string
+  /** The signed-in customer who started checkout, or null for a guest. */
+  userId: string | null
   totalPence: number
   email: string | null
   shipping: {
@@ -52,9 +54,15 @@ export async function recordPaidOrder(order: PaidOrder): Promise<'created' | 'du
         // The money has been taken, so an oversold order is still saved, and flagged for a person.
         const statuses = oversold ? ['placed', REVIEW_STATUS] : ['placed']
 
+        // The account may have been removed since checkout began.
+        const user = order.userId
+          ? await tx.user.findUnique({ where: { id: order.userId }, select: { id: true } })
+          : null
+
         await tx.order.create({
           data: {
             stripeSessionId: order.stripeSessionId,
+            userId: user?.id ?? null,
             status: statuses[statuses.length - 1],
             totalPence: order.totalPence,
             email: order.email,
@@ -107,21 +115,18 @@ export function getOrderBySession(stripeSessionId: string) {
   return getDb().order.findUnique({ where: { stripeSessionId }, include: orderDetails })
 }
 
-/** The orders belonging to these checkout sessions, newest first. */
-export function getOrdersForSessions(sessionIds: string[]) {
+/** A customer's orders, newest first. */
+export function getOrdersForUser(userId: string) {
   return getDb().order.findMany({
-    where: { stripeSessionId: { in: sessionIds } },
+    where: { userId },
     include: orderDetails,
     orderBy: { createdAt: 'desc' },
   })
 }
 
-/** One order, only if it belongs to one of these checkout sessions. */
-export function getOrderForSessions(id: string, sessionIds: string[]) {
-  return getDb().order.findFirst({
-    where: { id, stripeSessionId: { in: sessionIds } },
-    include: orderDetails,
-  })
+/** One order, only if it belongs to this customer. */
+export function getOrderForUser(id: string, userId: string) {
+  return getDb().order.findFirst({ where: { id, userId }, include: orderDetails })
 }
 
 /** Changes an order's status and records when, which is what the tracking timeline shows. */

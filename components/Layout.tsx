@@ -2,10 +2,13 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import CartSheet from '@/components/CartSheet'
 import Container from '@/components/Container'
+import { getCurrentUser } from '@/lib/auth/session'
 import { getCategories } from '@/lib/db'
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const categories = await getCategories()
+  const [categories, user] = await Promise.all([getCategories(), getCurrentUser()])
+  // Only what the menu needs is passed to the browser.
+  const menuUser = user && { name: user.name ?? user.email, isAdmin: user.isAdmin }
 
   return (
     <>
@@ -18,7 +21,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
       <div className="bg-ink-900 py-2 text-center text-sm font-medium text-white">
         <Container>Demo store: payments run in test mode and nothing is shipped.</Container>
       </div>
-      <Header categories={categories} />
+      <Header categories={categories} user={menuUser} />
       <main id="main">{children}</main>
       <Footer categories={categories} />
       <CartSheet />

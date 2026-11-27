@@ -11,7 +11,7 @@ designed to be deployed on **Microsoft Azure**. Payments use Stripe **test mode*
 | 1 | Deploy to Azure App Service with CI/CD | Files ready; Azure and GitHub setup still to do |
 | 2 | Azure SQL data layer | Code done and tested locally; Azure database still to create |
 | 3 | Orders, Stripe webhook, order tracking | Code done and tested locally; not yet tried with a Stripe test key |
-| 4 | Sign-in with MFA and Google OAuth | Not started |
+| 4 | Sign-in with MFA and Google OAuth | Code done and tested locally; Google not yet configured |
 | 5 | Wishlist and admin | Not started |
 | 6 | Front Door, autoscale, monitoring, load test | Not started |
 | 7 | Security, GDPR and documentation | Not started |
@@ -27,7 +27,7 @@ Prisma 7 with SQL Server, Vitest and Playwright. Node 24.
 
 ```bash
 npm install
-cp .env.example .env.local   # then set DATABASE_URL and your Stripe test key
+cp .env.example .env.local   # then set DATABASE_URL, AUTH_SECRET, MFA_ENCRYPTION_KEY and your Stripe test key
 npm run db:deploy            # create the tables
 npm run db:seed              # add the sample products
 npm run dev                  # http://localhost:3000
@@ -65,7 +65,10 @@ database. Commit the new folder in `prisma/migrations`.
 | `STRIPE_SECRET_KEY` | for checkout | Test-mode key only; the app refuses anything not starting `sk_test_` |
 | `STRIPE_WEBHOOK_SECRET` | for orders | Signing secret used to check Stripe's webhooks |
 | `STRIPE_AUTOMATIC_TAX` | no | `true` only if Stripe Tax is set up in test mode |
-| `PAYMENTS_ADMIN_ENABLED` | no | `true` shows `/admin/payments` to anyone: local use only for now |
+| `AUTH_SECRET` | yes | Protects session cookies (`openssl rand -base64 32`) |
+| `MFA_ENCRYPTION_KEY` | for two-step sign-in | A different 32 byte base64 value |
+| `AUTH_URL` | on Azure | Public address of the site |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | no | Enables Google sign-in |
 | `STRIPE_SHIPPING_RATE_ID` | no | Test-mode shipping rate added to checkout |
 | `SITE_URL` | on Azure | Public address, used for Stripe return URLs and the sitemap |
 
@@ -77,6 +80,7 @@ npm run lint
 npm test                              # unit tests
 npm run test:integration              # order and stock rules, on a local database only
 npm run build && npm run test:e2e     # browser tests: needs a seeded database and the installed Chrome
+# `npm start` runs the production build locally; for Google sign-in there, set AUTH_URL=http://localhost:3000
 BASE_URL=https://<app>.azurewebsites.net npm run test:e2e   # against a deployed site
 ```
 
@@ -105,4 +109,6 @@ and deploys to Azure App Service. One-time portal and GitHub steps are in
   transaction that also reduces stock (`lib/db/orders.ts`).
 - **Tracking** (`/account/orders`) shows this browser's orders and refreshes itself.
   `npm run order:advance` moves an order to its next step.
+- **Sign-in** (`auth.ts`, `lib/auth`) supports email and password or Google, with optional two-step
+  codes. `npm run user -- make-admin <email>` grants admin access.
 - **Health check** (`GET /api/health`) is used by Azure to decide whether an instance is healthy.

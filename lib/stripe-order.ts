@@ -46,6 +46,8 @@ export async function getPaidOrder(sessionId: string): Promise<PaidOrder | null>
 
   return {
     stripeSessionId: session.id,
+    // Set by our own checkout route from the signed-in session, so it can be trusted.
+    userId: session.metadata.userId || null,
     totalPence: session.amount_total ?? 0,
     email: session.customer_details?.email ?? null,
     shipping: {

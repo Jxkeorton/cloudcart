@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
 import AutoRefresh from '@/components/AutoRefresh'
 import Container from '@/components/Container'
 import SectionHeading from '@/components/SectionHeading'
+import { requireAdmin } from '@/lib/auth/session'
 import { listPayments } from '@/lib/db/orders'
 import { formatDateTime, formatPrice } from '@/lib/format'
 import { STATUS_LABELS, orderReference } from '@/lib/order-status'
@@ -17,8 +17,7 @@ const METHOD_LABELS: Record<string, string> = {
 }
 
 export default async function Payments() {
-  // Off unless deliberately switched on, because there is no admin sign-in yet.
-  if (process.env.PAYMENTS_ADMIN_ENABLED !== 'true') notFound()
+  await requireAdmin('/admin/payments')
 
   const payments = await listPayments()
 

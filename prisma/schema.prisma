@@ -26,6 +26,8 @@ model User {
   /// Stored encrypted (Phase 4).
   mfaSecret    String?  @map("mfa_secret") @db.NVarChar(512)
   mfaEnabled   Boolean  @default(false) @map("mfa_enabled")
+  /// Time step of the last accepted two-step code, so the same code cannot be used twice.
+  mfaLastStep  Int?     @map("mfa_last_step")
   createdAt    DateTime @default(now()) @map("created_at")
 
   accounts      Account[]
@@ -172,4 +174,15 @@ model WishlistItem {
   // The pair is the key, so a product can only be on a person's wishlist once.
   @@id([userId, productId])
   @@map("wishlist_items")
+}
+
+/// Recent sign-in style attempts, for rate limiting. Kept in the database so the limit is shared by
+/// every instance of the app. The key is a hash, so no email or IP address is stored here.
+model AuthAttempt {
+  id        Int      @id @default(autoincrement())
+  key       String   @db.NVarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([key, createdAt])
+  @@map("auth_attempts")
 }

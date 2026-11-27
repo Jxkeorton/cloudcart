@@ -16,9 +16,11 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "order:advance": "tsx scripts/advance-order.ts",
-    "test:integration": "vitest run --config vitest.integration.config.mts"
+    "test:integration": "vitest run --config vitest.integration.config.mts",
+    "user": "tsx scripts/user-admin.ts"
   },
   "dependencies": {
+    "@node-rs/argon2": "2.2.2",
     "@prisma/adapter-mssql": "7.10.1",
     "@prisma/client": "7.10.1",
     "@tailwindcss/postcss": "^4.3.3",
@@ -27,6 +29,9 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.52.0",
     "next": "^16.4.6",
+    "next-auth": "5.0.0-beta.32",
+    "otplib": "13.6.0",
+    "qrcode": "1.5.4",
     "radix-ui": "^1.7.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
@@ -42,6 +47,7 @@
     "@playwright/test": "^1.64.0",
     "@types/canvas-confetti": "^1.6.0",
     "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",

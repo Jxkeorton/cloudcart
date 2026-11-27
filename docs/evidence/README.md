@@ -30,3 +30,12 @@ IDs, email addresses and any key or password. Never use **Show values** while ca
 | `03-webhook-delivery.png` | A 200 delivery in Stripe (hide the signing secret) | |
 | `03-order-tracking.png` | The tracking timeline part-way through | |
 | `03-payments-table.png` | Payments page showing two methods | |
+
+## Phase 4: sign-in and security
+
+| File name | What to capture | Caption (fill in) |
+|---|---|---|
+| `04-google-signin.png` | The Google consent screen for CloudCart | |
+| `04-mfa-setup.png` | The set-up screen (cover the QR code and key) | |
+| `04-mfa-prompt.png` | The code prompt at sign-in | |
+| `04-security-headers.png` | Response headers in the browser's developer tools | |
