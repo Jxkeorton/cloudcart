@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <rect width="800" height="800" fill="#0f766e"/>
+  <circle cx="400" cy="400" r="300" fill="#fff" opacity="0.08"/>
+  <text fill="#fff" font-family="system-ui, sans-serif" font-size="68" font-weight="700" text-anchor="middle" dominant-baseline="middle"><tspan x="400" y="355">Desk</tspan><tspan x="400" y="445">Lamp</tspan></text>
+</svg>

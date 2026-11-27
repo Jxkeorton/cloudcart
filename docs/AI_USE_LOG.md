@@ -1,0 +1,12 @@
+# AI use log
+
+The assessment is "AI Acknowledged". This log records what an AI assistant helped with, so the
+acknowledgement statement can be accurate. Add to it after each piece of work.
+
+| Date | Tool | What it did | Student review (fill in) |
+|---|---|---|---|
+| 27 Nov 2026 | Claude Code (Claude Sonnet 5.5) | Phase 0, following a written build plan: copied the student's existing storefront, removed the Sanity CMS and Vercel analytics, wrote a sample-data layer, rebranded to CloudCart, generated placeholder images, added the health check, standalone build, test-mode Stripe guard, updated tests, upgraded Next.js and Zod to patch security advisories, and wrote the README. | |
+
+## Acknowledgement statement
+
+To be drafted in Phase 7 and rewritten in the student's own words.

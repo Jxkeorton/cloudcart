@@ -1,0 +1,148 @@
+/* Design system entry point: Tailwind v4 + CloudCart tokens. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+
+/* ---- Brand tokens -------------------------------------------------------------------------
+ * The 500 values are the two base colours. Lighter steps tint towards white,
+ * darker steps shade towards black, so the scale always stays consistent.
+ * `static` makes Tailwind emit every variable, so legacy CSS can use var(--color-*) too. */
+@theme static {
+  --color-brand-50: color-mix(in oklab, var(--color-brand-500) 8%, white);
+  --color-brand-100: color-mix(in oklab, var(--color-brand-500) 16%, white);
+  --color-brand-200: color-mix(in oklab, var(--color-brand-500) 30%, white);
+  --color-brand-300: color-mix(in oklab, var(--color-brand-500) 50%, white);
+  --color-brand-400: color-mix(in oklab, var(--color-brand-500) 75%, white);
+  --color-brand-500: #2563eb; /* primary blue */
+  --color-brand-600: #1d4ed8; /* hover / small text on white (AA contrast) */
+  --color-brand-700: color-mix(in oklab, var(--color-brand-600) 78%, black);
+  --color-brand-800: color-mix(in oklab, var(--color-brand-600) 58%, black);
+  --color-brand-900: color-mix(in oklab, var(--color-brand-600) 40%, black);
+
+  --color-ink-50: color-mix(in oklab, var(--color-ink-500) 8%, white);
+  --color-ink-100: color-mix(in oklab, var(--color-ink-500) 16%, white);
+  --color-ink-200: color-mix(in oklab, var(--color-ink-500) 30%, white);
+  --color-ink-300: color-mix(in oklab, var(--color-ink-500) 50%, white);
+  --color-ink-400: color-mix(in oklab, var(--color-ink-500) 75%, white);
+  --color-ink-500: #324d67; /* slate blue */
+  --color-ink-600: color-mix(in oklab, var(--color-ink-500) 85%, black);
+  --color-ink-700: color-mix(in oklab, var(--color-ink-500) 68%, black);
+  --color-ink-800: color-mix(in oklab, var(--color-ink-500) 50%, black);
+  --color-ink-900: color-mix(in oklab, var(--color-ink-500) 34%, black);
+
+  --color-surface: #ebebeb;
+  --color-surface-strong: #dcdcdc;
+  --color-text: #333333;
+}
+
+/* ---- Semantic tokens (what shadcn/ui components read) ---------------------------------- */
+:root {
+  --radius: 0.75rem;
+  --background: #ffffff;
+  --foreground: var(--color-text);
+  --card: #ffffff;
+  --card-foreground: var(--color-text);
+  --popover: #ffffff;
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-brand-500);
+  --primary-foreground: #ffffff;
+  --secondary: var(--color-ink-500);
+  --secondary-foreground: #ffffff;
+  --muted: var(--color-surface);
+  --muted-foreground: var(--color-ink-500);
+  --accent: var(--color-surface);
+  --accent-foreground: var(--color-ink-700);
+  --destructive: var(--color-brand-700);
+  --border: var(--color-surface-strong);
+  --input: var(--color-surface-strong);
+  --ring: var(--color-brand-500);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Fonts are loaded with next/font in app/layout.tsx */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  /* `@theme inline` tokens are not emitted as CSS variables, so spell the stacks out here. */
+  body {
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+/* ---- Signature: angled section edges ---------------------------------------------------- */
+@utility clip-slant-b {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2.5rem), 0 100%);
+}
+
+/* ---- Motion: one entrance sequence, stagger via --delay -------------------------------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
