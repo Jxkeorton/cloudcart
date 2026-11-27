@@ -1,6 +1,6 @@
 # Architecture
 
-What is built so far (Phases 0 to 2). Phase 6 adds Front Door, autoscale, Key Vault and
+What is built so far (Phases 0 to 3). Phase 6 adds Front Door, autoscale, Key Vault and
 Application Insights; Phase 7 completes this document.
 
 ```mermaid
@@ -8,6 +8,7 @@ flowchart LR
   User([User]) -->|HTTPS| App[Azure App Service<br/>Linux, Node 24, Next.js]
   App -->|TLS| SQL[(Azure SQL Database)]
   App -->|HTTPS| Stripe[Stripe, test mode]
+  Stripe -->|signed webhook| App
   GitHub[GitHub Actions] -->|build and deploy| App
 ```
 
@@ -46,6 +47,38 @@ Checkout reads price and stock from the database and refuses a quantity larger t
 does **not** reserve stock: two people can both start checkout for the last item. Phase 3 reduces stock
 with a guarded update when payment completes and flags any oversold order.
 
+## Payment and order flow
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as App Service
+  participant S as Stripe
+  participant D as Azure SQL
+  B->>A: checkout (product ids and quantities)
+  A->>D: read price and stock
+  A->>S: create Checkout Session
+  B->>S: pay on Stripe's page
+  S->>A: signed webhook
+  A->>S: fetch what was paid
+  A->>D: one transaction: order, items, payment, history, stock
+  B->>A: confirmation and tracking (refreshes every few seconds)
+```
+
+- **Stripe takes the card details**, so they never touch this app or its database.
+- **The webhook saves the order**, so it works even if the customer closes the tab.
+- **Signature check**: requests not signed by Stripe are rejected.
+- **Exactly one order per payment**: `stripe_session_id` is unique, so a repeated or simultaneous
+  delivery rolls back, including its stock change.
+- **No overselling**: stock is reduced with a guarded update (`where stock >= quantity`). If it fails,
+  the order is saved and marked "review", because the money has been taken.
+- **Retries**: if saving fails, the app replies with an error and Stripe sends the event again.
+- **Tracking** uses polling: simple, and it works with any number of instances.
+- **Order privacy** before sign-in: an httpOnly cookie holds the browser's own checkout ids.
+- **Tested** against a real SQL Server in `tests/integration`, including simultaneous requests.
+
+Expired checkouts are only logged: no stock was held, so there is nothing to undo.
+
 ## Security so far
 
 - Secrets are App Settings or a local gitignored file, never in code.
@@ -53,10 +86,14 @@ with a guarded update when payment completes and flags any oversold order.
 - Queries are parameterised.
 - Checkout trusts only product ids and quantities from the browser.
 - Only Stripe test-mode keys are accepted.
+- Webhooks must carry a valid Stripe signature. Session ids are kept out of the logs.
+- The payments page is switched off unless deliberately enabled; admin sign-in replaces this in Phase 4.
 
 ## Known limitations and future improvements
 
 - The database is reachable through its public endpoint ("Allow Azure services"). Use a private
   endpoint.
 - The app signs in to SQL with a password. A managed identity would remove it.
+- Stock is not held during payment. Reserving it would prevent "review" orders.
+- Order history is tied to one browser until accounts exist.
 - One region only.

@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu } from 'lucide-react'
+import { Menu, Package } from 'lucide-react'
 import Container from '@/components/Container'
 import Logo from '@/components/Logo'
 import CartButton from '@/components/CartButton'
@@ -75,6 +75,11 @@ export default function Header({ categories }: { categories: Category[] }) {
         </nav>
 
         <div className="flex items-center gap-1">
+          <Button asChild variant="ghost" size="icon">
+            <Link href="/account/orders" aria-label="Your orders">
+              <Package className="size-6" />
+            </Link>
+          </Button>
           <CartButton />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>

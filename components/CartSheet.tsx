@@ -133,7 +133,7 @@ export default function CartSheet() {
                 </span>
               </div>
               <p className="text-sm text-muted-foreground">
-                Delivery to UK addresses only. Tax is calculated at checkout.
+                Delivery to UK addresses only.
               </p>
               <Button size="lg" className="w-full" disabled={checkingOut} onClick={checkout}>
                 {checkingOut ? 'Please wait…' : 'Checkout'}

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
 
 const getProductsForCheckout = vi.fn()
 const createSession = vi.fn()
@@ -18,18 +19,18 @@ const storedProduct = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-const post = (body: unknown, url = 'https://www.example.com/api/checkout') =>
+const post = (body: unknown, url = 'https://www.example.com/api/checkout', cookie = '') =>
   POST(
-    new Request(url, {
+    new NextRequest(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', cookie },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     }),
   )
 
 beforeEach(() => {
   getProductsForCheckout.mockResolvedValue([storedProduct()])
-  createSession.mockResolvedValue({ url: 'https://checkout.stripe.com/pay/cs_test_123' })
+  createSession.mockResolvedValue({ id: 'cs_test_123', url: 'https://checkout.stripe.com/pay/cs_test_123' })
   vi.stubEnv('STRIPE_SHIPPING_RATE_ID', '')
   vi.stubEnv('SITE_URL', '')
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -166,14 +167,40 @@ describe('POST /api/checkout: Stripe session', () => {
     expect(params.cancel_url).toBe('https://shop.example/')
   })
 
-  it('keeps checkout UK-only with card payments and tax', async () => {
+  it('keeps checkout UK-only, offering card and Link', async () => {
     await post({ items: [{ id: 'p1', quantity: 1 }] })
 
     const [params] = createSession.mock.calls[0]
     expect(params.mode).toBe('payment')
-    expect(params.allowed_payment_method_types).toEqual(['card'])
+    expect(params.allowed_payment_method_types).toEqual(['card', 'link'])
     expect(params.shipping_address_collection.allowed_countries).toEqual(['GB'])
-    expect(params.automatic_tax).toEqual({ enabled: true })
+    expect(params.automatic_tax).toEqual({ enabled: false })
+  })
+
+  it('turns on automatic tax only when configured', async () => {
+    vi.stubEnv('STRIPE_AUTOMATIC_TAX', 'true')
+    await post({ items: [{ id: 'p1', quantity: 1 }] })
+
+    expect(createSession.mock.calls[0][0].automatic_tax).toEqual({ enabled: true })
+  })
+
+  it('tags the session and each line so the webhook can save the order', async () => {
+    await post({ items: [{ id: 'p1', quantity: 1 }] })
+
+    const [params] = createSession.mock.calls[0]
+    expect(params.metadata).toEqual({ app: 'cloudcart' })
+    expect(params.line_items[0].price_data.product_data.metadata).toEqual({ productId: 'p1' })
+  })
+
+  it('remembers the checkout in an httpOnly cookie, keeping earlier ones', async () => {
+    const res = await post(
+      { items: [{ id: 'p1', quantity: 1 }] },
+      'https://shop.example/api/checkout',
+      'cloudcart_orders=cs_test_older',
+    )
+
+    expect(res.cookies.get('cloudcart_orders')?.value).toBe('cs_test_123,cs_test_older')
+    expect(res.headers.get('set-cookie')).toMatch(/HttpOnly/i)
   })
 
   it('prefers SITE_URL for the return URLs, for use behind the Azure front end', async () => {

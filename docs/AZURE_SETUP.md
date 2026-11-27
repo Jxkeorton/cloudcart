@@ -250,6 +250,96 @@ WHERE product_id = (SELECT id FROM products WHERE slug = 'desk-lamp');
 Later changes to the database design are applied with `npm run db:deploy` (as the admin) before the
 code that needs them is pushed.
 
+## 6. Stripe payments and webhook (Phase 3)
+
+Do sections 1 to 5 first. Use **test mode** or a **sandbox** only, preferably a sandbox separate from
+any real business. Enter keys yourself; never paste them into code or a chat.
+
+### Dashboard settings
+
+1. Copy the **test** secret key (`sk_test_...`) from the API keys page into the Azure app setting
+   `STRIPE_SECRET_KEY` (and into `.env.local` for local work).
+2. Open <https://dashboard.stripe.com/test/settings/payment_methods> and make sure **Cards** and
+   **Link** are on. Stripe's documentation also calls Link "Onelink".
+3. Leave `STRIPE_AUTOMATIC_TAX` unset unless you have set up Stripe Tax in test mode.
+
+### Release the code
+
+```bash
+git switch main
+```
+
+```bash
+git merge phase-3-orders
+```
+
+```bash
+git push
+```
+
+`phase-3-orders` includes Phase 2, so this releases both.
+
+### Create the webhook endpoint
+
+1. In the Stripe dashboard (test mode), open **Workbench > Webhooks**
+   (<https://dashboard.stripe.com/test/webhooks>) and **Create an event destination**.
+2. Events from **Your account**. Payload style **Snapshot** (not Thin).
+3. Select `checkout.session.completed`, `checkout.session.async_payment_succeeded` and
+   `checkout.session.expired`.
+4. Destination type **Webhook endpoint**, URL `https://<default domain>/api/stripe/webhook`.
+5. Create it, **reveal the signing secret** (`whsec_...`) and add it as the Azure app setting
+   `STRIPE_WEBHOOK_SECRET`, then **Apply**.
+
+### Test a purchase
+
+1. Buy something on the live site with the Stripe test card `4242 4242 4242 4242`, any future date
+   and any three-digit code. Never use a real card.
+2. The confirmation page shows the order, the product's stock has dropped, and **Your orders** lists
+   it. The dashboard shows the webhook delivery succeeded (200).
+3. Try a second purchase paying with **Link**, so two payment methods are recorded.
+4. A declined test card is `4000 0000 0000 0002`.
+
+### Move an order along (until the admin page exists)
+
+Connect to the Azure database as in section 5 (`read -rs DATABASE_URL && export DATABASE_URL`), then:
+
+```bash
+npm run order:advance
+```
+
+```bash
+npm run order:advance -- <reference>
+```
+
+The tracking page updates within about five seconds.
+
+### See the payments table
+
+`/admin/payments` has no sign-in yet, so **do not** set `PAYMENTS_ADMIN_ENABLED` on Azure. To show
+live payments safely, run the site on your computer against the Azure database. In the same terminal
+as above:
+
+```bash
+PAYMENTS_ADMIN_ENABLED=true npm run dev
+```
+
+Open <http://localhost:3000/admin/payments>, then close that terminal when finished.
+
+### Testing webhooks on your computer
+
+Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), then:
+
+```bash
+stripe login
+```
+
+```bash
+stripe listen --all-snapshot --forward-to localhost:3000/api/stripe/webhook
+```
+
+Put the `whsec_...` value it prints into `.env.local` as `STRIPE_WEBHOOK_SECRET`, start the site with
+`npm run dev` in another terminal, and buy something with the test card.
+
 ## Troubleshooting
 
 Start with **Monitoring > Log stream** in the web app.
@@ -261,10 +351,11 @@ Start with **Monitoring > Log stream** in the web app.
 | Deploy step fails with 401 or 403 | SCM basic auth is off, or the publish profile was downloaded before the settings in step 2. Download it again and update the secret |
 | Deploy succeeds but the old site shows | Wait a minute for the restart, then refresh |
 | Every shop page shows "Something went wrong" | `DATABASE_URL` missing or wrong, firewall blocks Azure services, tables not created, or a free database waking up (Log stream shows which) |
-| Checkout returns an error | `STRIPE_SECRET_KEY` missing or not a test key, or Stripe Tax not set up in test mode (Log stream shows which) |
+| Paid, but "We're saving your order" never finishes | Webhook not delivered: check its URL, signing secret and the delivery log in Stripe |
+| Checkout returns an error | `STRIPE_SECRET_KEY` missing or not a test key, Link not enabled, or `STRIPE_AUTOMATIC_TAX` on without Stripe Tax set up (Log stream shows which) |
 | After paying, Stripe sends you to the wrong address | `SITE_URL` missing or wrong |
 
 ## Later phases
 
-Stripe webhook (Phase 3), Google sign-in (Phase 4), Blob Storage (Phase 5), and
+Google sign-in (Phase 4), Blob Storage (Phase 5), and
 Front Door, autoscale, Application Insights and Key Vault (Phase 6) will be added to this file.

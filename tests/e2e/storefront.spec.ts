@@ -112,6 +112,32 @@ test.describe('storefront', () => {
   })
 })
 
+test.describe('orders and payments', () => {
+  test('a new visitor has no orders', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Your orders' }).first().click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Your orders' })).toBeVisible()
+    await expect(page.getByText('No orders yet.')).toBeVisible()
+  })
+
+  test("an order this browser did not place is not found", async ({ page }) => {
+    const response = await page.goto('/account/orders/someone-elses-order')
+    expect(response?.status()).toBe(404)
+  })
+
+  test('the payments page is switched off', async ({ page }) => {
+    test.skip(process.env.PAYMENTS_ADMIN_ENABLED === 'true', 'switched on for this run')
+    const response = await page.goto('/admin/payments')
+    expect(response?.status()).toBe(404)
+  })
+
+  test('the Stripe webhook refuses an unsigned request', async ({ request }) => {
+    const res = await request.post('/api/stripe/webhook', { data: { type: 'checkout.session.completed' } })
+    // 400 for a bad signature; 500 if the server has no signing secret configured.
+    expect([400, 500]).toContain(res.status())
+  })
+})
+
 test.describe('navigation', () => {
   test('desktop nav marks the current page', async ({ page, isMobile }) => {
     test.skip(!!isMobile, 'desktop navigation')

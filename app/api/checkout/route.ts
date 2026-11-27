@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { z } from 'zod'
 import type Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe'
 import { getProductsForCheckout } from '@/lib/db'
 import { MAX_QUANTITY } from '@/lib/constants'
+import { APP_TAG } from '@/lib/stripe-order'
+import { ORDER_COOKIE, addToOrderCookie, orderCookieOptions } from '@/lib/order-cookie'
 
 const bodySchema = z.object({
   items: z
@@ -14,7 +16,7 @@ const bodySchema = z.object({
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status })
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return fail('Invalid cart.', 400)
 
@@ -43,6 +45,8 @@ export async function POST(request: Request) {
           currency: 'gbp',
           product_data: {
             name: product.name,
+            // Lets the webhook match each paid line back to a product in the database.
+            metadata: { productId: product.id },
             // Stripe fetches images itself, so only a public https URL is any use to it.
             images: product.imageUrl.startsWith('https://') ? [product.imageUrl] : [],
           },
@@ -62,17 +66,25 @@ export async function POST(request: Request) {
     const session = await getStripe().checkout.sessions.create({
       submit_type: 'pay',
       mode: 'payment',
-      allowed_payment_method_types: ['card'],
+      // Two ways to pay: card (including Apple Pay and Google Pay) and Stripe's Link.
+      // Link must also be switched on in the Stripe dashboard.
+      allowed_payment_method_types: ['card', 'link'],
+      metadata: { app: APP_TAG },
       billing_address_collection: 'required',
       shipping_address_collection: { allowed_countries: ['GB'] },
       ...(shippingRate ? { shipping_options: [{ shipping_rate: shippingRate }] } : {}),
       line_items: lineItems,
       success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/`,
-      automatic_tax: { enabled: true },
+      // Needs Stripe Tax to be set up in the dashboard first, so it is opt-in.
+      automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === 'true' },
     })
 
-    return NextResponse.json({ url: session.url })
+    // Remember this checkout so this browser can see the resulting order.
+    const response = NextResponse.json({ url: session.url })
+    const remembered = request.cookies.get(ORDER_COOKIE)?.value
+    response.cookies.set(ORDER_COOKIE, addToOrderCookie(remembered, session.id), orderCookieOptions)
+    return response
   } catch (error) {
     console.error('Checkout failed', error)
     return fail('Could not start checkout. Please try again.', 500)

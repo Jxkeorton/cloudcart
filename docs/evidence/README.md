@@ -21,3 +21,12 @@ IDs, email addresses and any key or password. Never use **Show values** while ca
 | `02-sql-firewall.png` | Server networking rules (blur your IP address) | |
 | `02-sql-tables.png` | Query editor listing the tables | |
 | `02-live-stock.png` | The same product page before and after a stock change | |
+
+## Phase 3: orders and payments
+
+| File name | What to capture | Caption (fill in) |
+|---|---|---|
+| `03-stripe-checkout.png` | Stripe test checkout showing card and Link | |
+| `03-webhook-delivery.png` | A 200 delivery in Stripe (hide the signing secret) | |
+| `03-order-tracking.png` | The tracking timeline part-way through | |
+| `03-payments-table.png` | Payments page showing two methods | |

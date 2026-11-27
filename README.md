@@ -10,7 +10,7 @@ designed to be deployed on **Microsoft Azure**. Payments use Stripe **test mode*
 | 0 | Project set up: storefront, cart, checkout, health check | Done |
 | 1 | Deploy to Azure App Service with CI/CD | Files ready; Azure and GitHub setup still to do |
 | 2 | Azure SQL data layer | Code done and tested locally; Azure database still to create |
-| 3 | Orders, Stripe webhook, order tracking | Not started |
+| 3 | Orders, Stripe webhook, order tracking | Code done and tested locally; not yet tried with a Stripe test key |
 | 4 | Sign-in with MFA and Google OAuth | Not started |
 | 5 | Wishlist and admin | Not started |
 | 6 | Front Door, autoscale, monitoring, load test | Not started |
@@ -63,6 +63,9 @@ database. Commit the new folder in `prisma/migrations`.
 |---|---|---|
 | `DATABASE_URL` | yes | SQL Server connection string (see `.env.example`) |
 | `STRIPE_SECRET_KEY` | for checkout | Test-mode key only; the app refuses anything not starting `sk_test_` |
+| `STRIPE_WEBHOOK_SECRET` | for orders | Signing secret used to check Stripe's webhooks |
+| `STRIPE_AUTOMATIC_TAX` | no | `true` only if Stripe Tax is set up in test mode |
+| `PAYMENTS_ADMIN_ENABLED` | no | `true` shows `/admin/payments` to anyone: local use only for now |
 | `STRIPE_SHIPPING_RATE_ID` | no | Test-mode shipping rate added to checkout |
 | `SITE_URL` | on Azure | Public address, used for Stripe return URLs and the sitemap |
 
@@ -72,6 +75,7 @@ database. Commit the new folder in `prisma/migrations`.
 npm run typecheck
 npm run lint
 npm test                              # unit tests
+npm run test:integration              # order and stock rules, on a local database only
 npm run build && npm run test:e2e     # browser tests: needs a seeded database and the installed Chrome
 BASE_URL=https://<app>.azurewebsites.net npm run test:e2e   # against a deployed site
 ```
@@ -97,4 +101,8 @@ and deploys to Azure App Service. One-time portal and GitHub steps are in
   stock are looked up in the database, so an edited cart cannot change what is charged or buy more than
   is in stock.
 - **Confirmation** (`app/(shop)/success`) asks Stripe whether the session is paid before confirming.
+- **Orders** are saved by the Stripe webhook (`app/api/stripe/webhook/route.ts`) in one database
+  transaction that also reduces stock (`lib/db/orders.ts`).
+- **Tracking** (`/account/orders`) shows this browser's orders and refreshes itself.
+  `npm run order:advance` moves an order to its next step.
 - **Health check** (`GET /api/health`) is used by Azure to decide whether an instance is healthy.

@@ -2,9 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { CircleCheck } from 'lucide-react'
+import AutoRefresh from '@/components/AutoRefresh'
 import ClearCart from '@/components/ClearCart'
 import Container from '@/components/Container'
+import OrderSummary from '@/components/OrderSummary'
 import { Button } from '@/components/ui/button'
+import { getOrderBySession } from '@/lib/db/orders'
+import { orderReference } from '@/lib/order-status'
 import { getStripe } from '@/lib/stripe'
 
 export const metadata: Metadata = { title: 'Order confirmed', robots: { index: false } }
@@ -51,6 +55,8 @@ export default async function Success({ searchParams }: Props) {
   if (session.payment_status !== 'paid') redirect('/')
 
   const email = session.customer_details?.email
+  // Saved by the Stripe webhook, which can arrive a moment after the customer does.
+  const order = await getOrderBySession(session.id)
 
   return (
     <Container className="grid min-h-[60vh] place-items-center py-16">
@@ -69,16 +75,34 @@ export default async function Success({ searchParams }: Props) {
             'Thank you. Your test payment was successful.'
           )}
         </p>
-        <p className="mt-2 text-muted-foreground">
+        {order ? (
+          <div className="mt-8">
+            <p className="mb-3 font-semibold">Order {orderReference(order.id)}</p>
+            <OrderSummary order={order} />
+          </div>
+        ) : (
+          <p role="status" className="mt-6 rounded-xl bg-surface p-4">
+            <AutoRefresh seconds={3} />
+            We&apos;re saving your order. It will appear here in a moment.
+          </p>
+        )}
+        <p className="mt-4 text-muted-foreground">
           Questions about your order?{' '}
           <Link href="/contact" className="font-semibold text-brand-600 underline underline-offset-4">
             Contact us
           </Link>
           .
         </p>
-        <Button asChild size="lg" className="mt-8">
-          <Link href="/">Continue shopping</Link>
-        </Button>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {order && (
+            <Button asChild size="lg">
+              <Link href={`/account/orders/${order.id}`}>Track this order</Link>
+            </Button>
+          )}
+          <Button asChild size="lg" variant="outline">
+            <Link href="/">Continue shopping</Link>
+          </Button>
+        </div>
       </div>
     </Container>
   )

@@ -4,6 +4,7 @@ import Logo from '@/components/Logo'
 import type { Category } from '@/lib/types'
 
 const info = [
+  { href: '/account/orders', label: 'Your orders' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ]
