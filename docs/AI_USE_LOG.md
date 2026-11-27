@@ -6,6 +6,7 @@ acknowledgement statement can be accurate. Add to it after each piece of work.
 | Date | Tool | What it did | Student review (fill in) |
 |---|---|---|---|
 | 27 Nov 2026 | Claude Code (Claude Sonnet 5.5) | Phase 0, following a written build plan: copied the student's existing storefront, removed the Sanity CMS and Vercel analytics, wrote a sample-data layer, rebranded to CloudCart, generated placeholder images, added the health check, standalone build, test-mode Stripe guard, updated tests, upgraded Next.js and Zod to patch security advisories, and wrote the README. | |
+| 27 Nov 2026 | Claude Code (Claude Sonnet 5.5) | Phase 1: wrote the GitHub Actions deployment workflow, the Azure portal setup guide (checked against Microsoft Learn) and the evidence checklist, and tested the deployment package locally. Azure and GitHub setup steps are carried out by the student. | |
 
 ## Acknowledgement statement
 

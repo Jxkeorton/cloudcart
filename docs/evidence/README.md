@@ -1,0 +1,14 @@
+# Evidence
+
+Screenshots and results for the presentation. Before saving a screenshot, crop or blur subscription
+IDs, email addresses and any key or password. Never use **Show values** while capturing.
+
+## Phase 1: skeleton deployed
+
+| File name | What to capture | Caption (fill in) |
+|---|---|---|
+| `01-resource-group.png` | `cloudcart-rg` showing the plan and web app | |
+| `01-plan-s1.png` | App Service plan showing the Standard S1 tier and region | |
+| `01-live-site.png` | The home page with the `https://` address visible | |
+| `01-health-check.png` | Health check enabled with path `/api/health` | |
+| `01-github-actions.png` | A successful "Deploy to Azure" run | |

@@ -8,7 +8,7 @@ designed to be deployed on **Microsoft Azure**. Payments use Stripe **test mode*
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Project set up: storefront, cart, checkout, health check | Done |
-| 1 | Deploy to Azure App Service with CI/CD | Next |
+| 1 | Deploy to Azure App Service with CI/CD | Files ready; Azure and GitHub setup still to do |
 | 2 | Azure SQL data layer | Not started |
 | 3 | Orders, Stripe webhook, order tracking | Not started |
 | 4 | Sign-in with MFA and Google OAuth | Not started |
@@ -55,7 +55,13 @@ BASE_URL=https://<app>.azurewebsites.net npm run test:e2e   # against a deployed
 
 `npm run build` creates a self-contained server in `.next/standalone` (static files and `public/`
 are copied in automatically). `npm start` runs it locally; on Azure the startup command is
-`node server.js` from inside that folder.
+`HOSTNAME=0.0.0.0 node server.js` from inside that folder.
+
+## Deploy
+
+Pushing to `main` runs `.github/workflows/azure-deploy.yml`, which type-checks, lints, tests, builds
+and deploys to Azure App Service. One-time portal and GitHub steps are in
+[docs/AZURE_SETUP.md](docs/AZURE_SETUP.md).
 
 ## How it works
 

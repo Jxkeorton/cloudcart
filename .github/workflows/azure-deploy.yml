@@ -1,0 +1,66 @@
+# Checks, builds and deploys CloudCart to Azure App Service on every push to main.
+# One-time setup (see docs/AZURE_SETUP.md), in the GitHub repository settings:
+#   Variable AZURE_WEBAPP_NAME             the web app's name
+#   Variable SITE_URL                      https://<the web app's default domain>
+#   Secret   AZURE_WEBAPP_PUBLISH_PROFILE  contents of the downloaded publish profile
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # lets you re-run a deployment from the Actions tab
+
+# This workflow only needs to read the code.
+permissions:
+  contents: read
+
+# One deployment at a time, so two quick pushes cannot overwrite each other half-way.
+concurrency:
+  group: azure-production
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest # Linux, like App Service, so native packages match
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Nothing is deployed unless these pass.
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+      # `npm run build` also copies static files into .next/standalone (the postbuild script).
+      - run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      # Zip it ourselves so the hidden .next folder is definitely included.
+      - name: Package the standalone server
+        run: cd .next/standalone && zip -qr ../../release.zip .
+
+      - name: Warn if Azure is not configured yet
+        if: vars.AZURE_WEBAPP_NAME == ''
+        run: echo "::warning::Not deployed. Set the AZURE_WEBAPP_NAME variable (docs/AZURE_SETUP.md)."
+
+      - name: Deploy to App Service
+        if: vars.AZURE_WEBAPP_NAME != ''
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: release.zip
+
+      # A basic smoke test: the site must answer its health check after deploying.
+      - name: Check the live site responds
+        if: vars.AZURE_WEBAPP_NAME != '' && vars.SITE_URL != ''
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 15 --retry-all-errors "$SITE_URL/api/health"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
