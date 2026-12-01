@@ -45,8 +45,8 @@ test.describe('storefront', () => {
 
   test('category pages and info pages load', async ({ page }) => {
     for (const [path, heading] of [
-      ['/category/electronics', 'Electronics'],
-      ['/category/homeware', 'Homeware'],
+      ['/category/hiking', 'Hiking'],
+      ['/category/camping', 'Camping'],
       ['/about', 'What is CloudCart?'],
       ['/contact', 'Contact us'],
     ] as const) {
@@ -87,7 +87,7 @@ test.describe('storefront', () => {
   })
 
   test('a sold-out product cannot be added to the bag', async ({ page }) => {
-    await page.goto('/product/throw-blanket')
+    await page.goto('/product/sleeping-bag')
     await expect(page.getByText('Sold out', { exact: true }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add to bag' })).toHaveCount(0)
   })

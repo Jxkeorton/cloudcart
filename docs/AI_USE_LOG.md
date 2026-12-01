@@ -11,6 +11,8 @@ acknowledgement statement can be accurate. Add to it after each piece of work.
 | 27 Nov 2026 | Claude Code (Claude Sonnet 5.5) | Phase 3: wrote the Stripe webhook, transactional order saving with guarded stock updates, the confirmation, tracking and payments pages, a status script, unit and database integration tests, and the Stripe setup steps. Tested locally without a Stripe key; Stripe and Azure setup steps are carried out by the student. | |
 | 27 Nov 2026 | Claude Code (Claude Sonnet 5.5) | Phase 4: added Auth.js sign-in (password and Google), two-step codes, rate limiting, account and admin protection, security headers, tests and setup steps. The student chose Auth.js over Better Auth. Google and Azure setup steps are carried out by the student. | |
 | 27 Nov 2026 | Claude Code (Claude Sonnet 5.5) | Phase 5: added the wishlist, admin product, stock, image upload and order status pages, tests (including a local storage emulator) and storage setup steps. Azure setup steps are carried out by the student. | |
+| 30 Nov to 1 Dec 2026 | Claude Code (Claude Sonnet 5.5) | Deployment: guided the Azure, GitHub, database, Google sign-in, Stripe test mode and image storage setup step by step, diagnosed setup errors, and checked the GitHub settings and the live health, shop, sign-in, checkout and webhook addresses. The student created and configured the cloud services, entered the secrets and carried out the sign-in and payment tests. | |
+| 30 Nov 2026 | Claude Code (Claude Sonnet 5.5) | Changed the sample catalogue to the outdoor gear theme the student chose: drafted 12 products for approval, updated the seed data, placeholder images, shop wording, tests and guide. | |
 
 ## Acknowledgement statement
 

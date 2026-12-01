@@ -68,13 +68,13 @@ test.describe('bag and checkout', () => {
     await addToBagAndOpen(page)
 
     await page.route('**/api/checkout', (route) =>
-      route.fulfill({ status: 409, json: { error: 'Desk Lamp is sold out.' } }),
+      route.fulfill({ status: 409, json: { error: 'Camping Lantern is sold out.' } }),
     )
 
     const checkout = page.getByRole('button', { name: 'Checkout' })
     await checkout.click()
 
-    await expect(page.getByText('Desk Lamp is sold out.')).toBeVisible()
+    await expect(page.getByText('Camping Lantern is sold out.')).toBeVisible()
     await expect(checkout).toBeEnabled()
     await expect(page).not.toHaveURL(/stripe|about/)
   })

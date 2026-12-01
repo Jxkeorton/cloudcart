@@ -68,7 +68,7 @@ test('admin: add a product with an image, change stock, move an order on', async
     await page.getByLabel('Name').fill(name)
     await page.getByLabel('Description').fill(email)
     await page.getByLabel('Price in pounds').fill('14.50')
-    await page.getByLabel('Category').selectOption('homeware')
+    await page.getByLabel('Category').selectOption('camping')
     await page.getByLabel('Stock').fill('9')
     const upload = page.getByLabel('Image (optional)')
     const hasStorage = (await upload.count()) > 0
@@ -81,7 +81,7 @@ test('admin: add a product with an image, change stock, move an order on', async
       await page.getByLabel('Name').fill(name)
       await page.getByLabel('Description').fill(email)
       await page.getByLabel('Price in pounds').fill('14.50')
-      await page.getByLabel('Category').selectOption('homeware')
+      await page.getByLabel('Category').selectOption('camping')
       await page.getByLabel('Stock').fill('9')
       await upload.setInputFiles('tests/e2e/test-image.png')
     }

@@ -1,7 +1,7 @@
 /** Sample catalogue loaded into the database by scripts/seed.ts. */
 export const categories = [
-  { id: 'electronics', slug: 'electronics', name: 'Electronics' },
-  { id: 'homeware', slug: 'homeware', name: 'Homeware' },
+  { id: 'hiking', slug: 'hiking', name: 'Hiking' },
+  { id: 'camping', slug: 'camping', name: 'Camping' },
   { id: 'clothing', slug: 'clothing', name: 'Clothing' },
   { id: 'accessories', slug: 'accessories', name: 'Accessories' },
 ]
@@ -19,18 +19,18 @@ function product(
   return { id, slug, name, pricePence, categoryId, stock, description, imageUrl }
 }
 
-// A spread of stock levels: plenty, nearly gone (the desk lamp) and sold out (the throw blanket).
+// A spread of stock levels: plenty, nearly gone (the camping lantern) and sold out (the sleeping bag).
 export const products = [
-  product('p01', 'wireless-headphones', 'Wireless Headphones', 5999, 'electronics', 25, 'Over-ear Bluetooth headphones with 30 hours of battery life.'),
-  product('p02', 'portable-speaker', 'Portable Speaker', 3450, 'electronics', 18, 'Compact water-resistant speaker for indoors and out.'),
-  product('p03', 'usb-c-charger', 'USB-C Charger', 1800, 'electronics', 60, '45 W wall charger with two USB-C ports.'),
-  product('p04', 'desk-lamp', 'Desk Lamp', 2799, 'homeware', 3, 'Dimmable LED lamp with an adjustable arm.'),
-  product('p05', 'ceramic-mug', 'Ceramic Mug', 850, 'homeware', 80, 'A 350 ml stoneware mug that is dishwasher safe.'),
-  product('p06', 'throw-blanket', 'Throw Blanket', 3200, 'homeware', 0, 'Soft woven blanket, 130 by 170 cm.'),
-  product('p07', 'cotton-t-shirt', 'Cotton T-Shirt', 1499, 'clothing', 45, 'Heavyweight organic cotton T-shirt with a relaxed fit.'),
-  product('p08', 'zip-hoodie', 'Zip Hoodie', 3999, 'clothing', 20, 'Brushed fleece hoodie with a full-length zip.'),
+  product('p01', 'hiking-backpack-30l', 'Hiking Backpack 30L', 5400, 'hiking', 25, '30 litre pack with a padded hip belt and a rain cover.'),
+  product('p02', 'trekking-poles', 'Trekking Poles', 2999, 'hiking', 18, 'A pair of adjustable aluminium poles with cork grips.'),
+  product('p03', 'steel-water-bottle', 'Steel Water Bottle', 1650, 'hiking', 60, 'Insulated 750 ml bottle that keeps drinks cold all day.'),
+  product('p04', 'camping-lantern', 'Camping Lantern', 2299, 'camping', 3, 'Dimmable LED lantern with a hanging hook.'),
+  product('p05', 'two-person-tent', 'Two-Person Tent', 8999, 'camping', 12, 'Waterproof dome tent with a porch for boots and bags.'),
+  product('p06', 'sleeping-bag', 'Sleeping Bag', 4999, 'camping', 0, 'Three-season sleeping bag that packs into its own sack.'),
+  product('p07', 'waterproof-jacket', 'Waterproof Jacket', 7499, 'clothing', 20, 'Breathable hooded jacket with taped seams.'),
+  product('p08', 'fleece-pullover', 'Fleece Pullover', 3499, 'clothing', 30, 'Warm half-zip fleece for layering on cold days.'),
   product('p09', 'beanie-hat', 'Beanie Hat', 1200, 'clothing', 35, 'Ribbed knit beanie in one size.'),
-  product('p10', 'everyday-backpack', 'Everyday Backpack', 4500, 'accessories', 15, '20 litre backpack with a padded laptop sleeve.'),
-  product('p11', 'steel-water-bottle', 'Steel Water Bottle', 1650, 'accessories', 40, 'Insulated 750 ml bottle that keeps drinks cold all day.'),
-  product('p12', 'leather-wallet', 'Leather Wallet', 2200, 'accessories', 22, 'Slim bifold wallet with room for eight cards.'),
+  product('p10', 'compass', 'Compass', 1499, 'accessories', 40, 'Baseplate compass with a magnifier and map scales.'),
+  product('p11', 'head-torch', 'Head Torch', 1800, 'accessories', 45, 'USB rechargeable head torch with three brightness levels.'),
+  product('p12', 'camp-mug', 'Camp Mug', 850, 'accessories', 80, 'A 350 ml enamel mug that is light and hard-wearing.'),
 ]

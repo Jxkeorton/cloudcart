@@ -22,7 +22,7 @@ export default function HeroBanner() {
           Shop the cloud way
         </h1>
         <p className="animate-rise mt-6 max-w-md text-lg text-ink-50" style={rise(220)}>
-          Electronics, homeware, clothing and accessories in one place.
+          Hiking, camping, clothing and accessories for the outdoors.
         </p>
         <div className="animate-rise mt-8" style={rise(340)}>
           <Button asChild size="lg">

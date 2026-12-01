@@ -2,21 +2,21 @@
 // Run with: node scripts/make-placeholders.mjs
 import { mkdirSync, writeFileSync } from 'node:fs'
 
-const colours = { electronics: '#1e3a8a', homeware: '#0f766e', clothing: '#7c2d12', accessories: '#4c1d95' }
+const colours = { hiking: '#14532d', camping: '#7c2d12', clothing: '#1e3a8a', accessories: '#4c1d95' }
 
 const items = [
-  ['wireless-headphones', 'Wireless Headphones', 'electronics'],
-  ['portable-speaker', 'Portable Speaker', 'electronics'],
-  ['usb-c-charger', 'USB-C Charger', 'electronics'],
-  ['desk-lamp', 'Desk Lamp', 'homeware'],
-  ['ceramic-mug', 'Ceramic Mug', 'homeware'],
-  ['throw-blanket', 'Throw Blanket', 'homeware'],
-  ['cotton-t-shirt', 'Cotton T-Shirt', 'clothing'],
-  ['zip-hoodie', 'Zip Hoodie', 'clothing'],
+  ['hiking-backpack-30l', 'Hiking Backpack 30L', 'hiking'],
+  ['trekking-poles', 'Trekking Poles', 'hiking'],
+  ['steel-water-bottle', 'Steel Water Bottle', 'hiking'],
+  ['camping-lantern', 'Camping Lantern', 'camping'],
+  ['two-person-tent', 'Two-Person Tent', 'camping'],
+  ['sleeping-bag', 'Sleeping Bag', 'camping'],
+  ['waterproof-jacket', 'Waterproof Jacket', 'clothing'],
+  ['fleece-pullover', 'Fleece Pullover', 'clothing'],
   ['beanie-hat', 'Beanie Hat', 'clothing'],
-  ['everyday-backpack', 'Everyday Backpack', 'accessories'],
-  ['steel-water-bottle', 'Steel Water Bottle', 'accessories'],
-  ['leather-wallet', 'Leather Wallet', 'accessories'],
+  ['compass', 'Compass', 'accessories'],
+  ['head-torch', 'Head Torch', 'accessories'],
+  ['camp-mug', 'Camp Mug', 'accessories'],
 ]
 
 const dir = new URL('../public/images/products/', import.meta.url)

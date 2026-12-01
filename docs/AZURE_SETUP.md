@@ -240,11 +240,11 @@ sqlserver://<server>.database.windows.net:1433;database=cloudcart;user=cloudcart
 
 ### Show stock updating live
 
-After the release in section 9, run this in **Query editor** and refresh the Desk Lamp page:
+After the release in section 9, run this in **Query editor** and refresh the Camping Lantern page:
 
 ```sql
 UPDATE inventory SET stock = 2, updated_at = SYSUTCDATETIME()
-WHERE product_id = (SELECT id FROM products WHERE slug = 'desk-lamp');
+WHERE product_id = (SELECT id FROM products WHERE slug = 'camping-lantern');
 ```
 
 Later changes to the database design are applied with `npm run db:deploy` (as the admin) before the

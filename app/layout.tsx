@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: 'CloudCart', template: '%s | CloudCart' },
   description:
-    'CloudCart is a demonstration online store: electronics, homeware, clothing and accessories.',
+    'CloudCart is a demonstration online store for hiking, camping, clothing and accessories.',
   openGraph: { siteName: 'CloudCart', locale: 'en_GB', type: 'website' },
 }
 

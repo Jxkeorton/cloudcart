@@ -12,7 +12,7 @@ requireLocalDatabase()
 const db = getDb()
 const run = `${Date.now()}`
 const name = `Itest Catalogue ${run}`
-const details = { name, description: 'test', pricePence: 500, categorySlug: 'homeware' }
+const details = { name, description: 'test', pricePence: 500, categorySlug: 'camping' }
 
 async function cleanUp() {
   await db.product.deleteMany({ where: { name: { startsWith: 'Itest Catalogue' } } })
@@ -31,7 +31,7 @@ describe('admin products', () => {
 
     expect(first.slug).toBe(`itest-catalogue-${run}`)
     expect(second.slug).toBe(`itest-catalogue-${run}-2`)
-    expect(await getProduct(first.slug)).toMatchObject({ price: 5, stock: 4, categorySlug: 'homeware' })
+    expect(await getProduct(first.slug)).toMatchObject({ price: 5, stock: 4, categorySlug: 'camping' })
   })
 
   it('shows stock and detail changes on the very next read', async () => {
