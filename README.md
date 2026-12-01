@@ -8,12 +8,12 @@ designed to be deployed on **Microsoft Azure**. Payments use Stripe **test mode*
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Project set up: storefront, cart, checkout, health check | Done |
-| 1 | Deploy to Azure App Service with CI/CD | Files ready; Azure and GitHub setup still to do |
-| 2 | Azure SQL data layer | Code done and tested locally; Azure database still to create |
-| 3 | Orders, Stripe webhook, order tracking | Code done and tested locally; not yet tried with a Stripe test key |
-| 4 | Sign-in with MFA and Google OAuth | Code done and tested locally; Google not yet configured |
-| 5 | Wishlist and admin | Code done and tested locally; Azure storage still to create |
-| 6 | Front Door, autoscale, monitoring, load test | Not started |
+| 1 | Deploy to Azure App Service with CI/CD | Done: live on Azure |
+| 2 | Azure SQL data layer | Done: live on Azure SQL |
+| 3 | Orders, Stripe webhook, order tracking | Done in Stripe test mode; card shown live, Link not yet |
+| 4 | Sign-in with MFA and Google OAuth | Done: tested live |
+| 5 | Wishlist and admin | Done: tested live |
+| 6 | Autoscale, monitoring, load test | Done. Front Door and Key Vault not built |
 | 7 | Security, GDPR and documentation | Not started |
 
 The catalogue is stored in SQL Server (Azure SQL when deployed). Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

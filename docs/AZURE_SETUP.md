@@ -3,8 +3,26 @@
 Steps you do yourself in the Azure portal and on GitHub. Never paste a key, password or publish
 profile into the code, a commit or a chat.
 
-Menu names were checked against Microsoft Learn on 27 November 2026. The portal changes often, so if a
-label differs, use the search box at the top of the app's menu.
+Menu names were checked against Microsoft Learn on 27 November 2026, and section 10 against Learn and
+the portal on 1 December. The portal changes often, so if a label differs, use the search box at the
+top of the app's menu.
+
+## What is deployed (1 December 2026)
+
+Sections 1 to 10 were carried out on a Free Trial subscription.
+
+| Resource | Name |
+|---|---|
+| Resource group | `cloudcart-rg`, everything in **Sweden Central** |
+| Web app and plan | `cloudcart-jo` on `cloudcart-plan` (Premium v3 P0v3, 2 to 3 instances) |
+| Monitoring | `cloudcart-insights` (Application Insights), `cloudcart-logs` (Log Analytics) |
+| Autoscale setting | `cloudcart-autoscale` |
+| Key Vault | `cloudcart-kv-jo` (seven secrets, read by the web app's managed identity) |
+| SQL server and database | `cloudcart-sql2-jo`, `cloudcart` (free offer) |
+| Storage account | `cloudcartjo` |
+| Site address | <https://cloudcart-jo-cheehfcaemaagrfs.swedencentral-01.azurewebsites.net> |
+
+Not done: Front Door.
 
 ## Why these choices
 
@@ -12,20 +30,21 @@ label differs, use the search box at the top of the app's menu.
 |---|---|
 | App Service (Web App) | Managed platform: Azure patches the operating system and runtime, and gives HTTPS, health checks and scaling without managing servers |
 | Linux with Node 24 LTS | Matches the version the app is built and tested with |
-| Standard S1 plan | Autoscale (Phase 6) is not available on Free or Basic |
-| UK South | Close to the users, and keeps data in the UK |
+| Free F1 plan first, Premium v3 P0v3 for Phase 6 | Free is enough to deploy and test; autoscale is not available on Free or Basic. P0v3 was chosen over Standard S1, which the portal lists as legacy |
+| Sweden Central | The free SQL database was refused on the first attempt and accepted here. Data is therefore stored in the EU, not the UK |
 | GitHub Actions | Every push is checked, built and deployed the same way |
 
 ## Costs: start free
 
-You can deploy and test everything up to Phase 4 on free tiers, then pay only while demonstrating
-scaling.
+You can deploy and test everything up to Phase 5 on free tiers (image storage costs very little),
+then pay only while demonstrating scaling. A Free Trial's credit lasts 30 days: check that the site
+will still be running when your work is marked.
 
 | Resource | To start | For Phase 6 |
 |---|---|---|
-| App Service plan | **Free F1**: one shared instance, 60 CPU minutes a day, sleeps when idle, no Always On or autoscale | **Standard S1** |
+| App Service plan | **Free F1**: one shared instance, 60 CPU minutes a day, sleeps when idle, no Always On or autoscale | **Premium v3 P0v3**, $0.089 per instance per hour on 1 December |
 | Azure SQL | **Free offer** (section 5) | Free offer |
-| Front Door | Not needed | Billed while it exists |
+| Front Door | Not needed | Not built |
 
 - Change tier later from the plan's **Scale up** page; nothing is rebuilt.
 - A paid plan is billed for as long as it exists, **even if the web app is stopped**. Check the price
@@ -43,12 +62,13 @@ scaling.
    - **Publish**: **Code**.
    - **Runtime stack**: **Node 24 LTS**.
    - **Operating System**: **Linux**.
-   - **Region**: **UK South**.
+   - **Region**: **Sweden Central**.
    - **App Service plan**: **Create new**, named `cloudcart-plan`.
    - **Pricing plan**: **Free F1** to start (see Costs above), or **Standard S1**. Use **Explore
      pricing plans** if the one you want is not listed.
 3. If there is a **Deployment** tab, leave GitHub continuous deployment **off**: this repository
-   already has its own workflow. Application Insights can stay off until Phase 6.
+   already has its own workflow. If it offers **Basic authentication**, enable it (the publish
+   profile needs it). Application Insights can stay off until Phase 6.
 4. **Review + create**, then **Create**, then **Go to resource**.
 5. On **Overview**, copy the **Default domain**. Your site address is `https://<default domain>`.
    It may include random characters, so copy it rather than guessing.
@@ -58,7 +78,8 @@ scaling.
 - An error mentioning policy or `RequestDisallowedByAzure` means the region is not allowed. Try
   another region, and use the same region for everything else.
 - A quota error for a plan means your subscription cannot create it there. Try another region or
-  request quota. Check early that S1 is available, because autoscale needs Standard or higher.
+  request quota. Check early that a paid plan is available, because autoscale needs Standard or
+  higher.
 
 ## 2. Configure the web app
 
@@ -75,7 +96,7 @@ Open the web app, then **Settings > Environment variables > App settings**. **Ad
 | `SCM_DO_BUILD_DURING_DEPLOYMENT` | `false` | GitHub already built the app, so Azure must not rebuild it |
 | `WEBSITE_WEBDEPLOY_USE_SCM` | `true` | Needed on Linux **before** downloading the publish profile |
 
-`STRIPE_SECRET_KEY` moves into Key Vault in Phase 6. `STRIPE_SHIPPING_RATE_ID` is optional.
+Seven of these later became Key Vault references (section 10). `STRIPE_SHIPPING_RATE_ID` is optional.
 
 ### General settings
 
@@ -93,7 +114,7 @@ On the **General settings** (platform) options:
 
 - **SCM Basic Auth Publishing Credentials**: **On** (needed for the publish profile).
 - **FTP Basic Auth Publishing Credentials**: **Off** (not used).
-- **Always On**: **On** (stops the app unloading when idle). Not available on Free F1.
+- **Always On**: **Off**, except around a demonstration (see section 10).
 - **HTTPS Only**: **On**.
 - **Minimum TLS version**: **1.2** or higher.
 
@@ -101,45 +122,50 @@ On the **General settings** (platform) options:
 
 ### Health check
 
-**Monitoring > Health check** > **Enable**, path `/api/health`, **Save** (this restarts the app).
-With one instance Azure will not remove it from service; the benefit appears when Phase 6 runs two or
-more.
+Not available on Free F1. It is turned on in section 10.
 
 ## 3. Connect GitHub
 
-1. On GitHub, create a new **private** repository named `cloudcart`. Do not add a README, licence or
-   `.gitignore`.
-2. In the Azure web app's **Overview**, choose **Download publish profile**.
-3. In the GitHub repository: **Settings > Secrets and variables > Actions**.
-   - **Secrets** tab, **New repository secret**: `AZURE_WEBAPP_PUBLISH_PROFILE`, pasting the whole
-     file.
-   - **Variables** tab, **New repository variable**: `AZURE_WEBAPP_NAME` (the web app's name).
-   - Another variable: `SITE_URL`, the same value as in Azure.
-4. **Delete the downloaded file.** It contains a deployment password.
-5. In a terminal, from the `cloudcart` folder:
+The code is in the private repository `Jxkeorton/cloudcart`, and everything is on `main`.
+
+1. In the Azure web app's **Overview**, choose **Download publish profile**. It contains a deployment
+   password, so do not open it in a chat or move it into the project.
+2. Add it as an Actions secret. This sends the file to GitHub without displaying it (change the file
+   name if yours differs):
 
 ```bash
-git remote add origin https://github.com/<your-username>/cloudcart.git
+gh secret set AZURE_WEBAPP_PUBLISH_PROFILE --repo Jxkeorton/cloudcart < ~/Downloads/cloudcart-jo.PublishSettings
+```
+
+3. Add two Actions variables: the web app's name, and the same site address as in Azure.
+
+```bash
+gh variable set AZURE_WEBAPP_NAME --repo Jxkeorton/cloudcart --body "cloudcart-jo"
 ```
 
 ```bash
-git push -u origin main
+gh variable set SITE_URL --repo Jxkeorton/cloudcart --body "https://<default domain>"
 ```
 
-6. Watch the run on the repository's **Actions** tab. If you pushed before adding the settings, add
-   them, then use **Run workflow** to deploy.
+4. Delete the downloaded file.
+
+```bash
+rm ~/Downloads/cloudcart-jo.PublishSettings
+```
+
+5. On the repository's **Actions** tab, choose **Deploy to Azure > Run workflow**. Later pushes to
+   `main` deploy automatically.
 
 > The assessment may ask you to share the repository. Check how your module wants code submitted
 > before making it public.
 
 ## 4. Check it worked
 
-- `https://<default domain>/` shows the CloudCart home page.
 - `https://<default domain>/api/health` returns `{"ok":true}`.
 - Typing the address with `http://` redirects to `https://`.
-- From your computer on the `main` branch (`git switch main`), the browser tests pass against the
-  live site. One of them needs
-  `STRIPE_SECRET_KEY` to be set in Azure.
+- The home page shows products once section 5 is done. Until then it shows an error.
+- The browser tests pass against the live site. Tests that create accounts or change data are
+  skipped. One test needs `STRIPE_SECRET_KEY` to be set in Azure.
 
 ```bash
 BASE_URL=https://<default domain> npm run test:e2e
@@ -151,8 +177,7 @@ Then take the screenshots listed in [evidence/README.md](evidence/README.md).
 
 ## 5. Azure SQL database (Phase 2)
 
-Do this **before** the Phase 2 code reaches `main`: the shop pages need the database. The commands
-in sections 5 to 9 need the newest code, so start with `git switch phase-5-wishlist-admin`.
+The shop pages need the database.
 
 ### Create the database
 
@@ -165,6 +190,10 @@ Choose one:
 
 For the free offer, open <https://aka.ms/azuresqlhub> and select **Start free**. Otherwise choose
 **Azure SQL Database > SQL databases > + Create > SQL database**.
+
+**Start free** shows a short form without compute or networking tabs: set the network access
+afterwards. If creation fails with `ProvisioningDisabled`, try a new server in another region with
+the default compute, and use that region for everything else.
 
 1. **Resource group**: `cloudcart-rg`. **Database name**: `cloudcart`.
 2. **Server > Create new**: a unique name such as `cloudcart-sql-<your initials>`, the **same region**
@@ -215,6 +244,8 @@ unset DATABASE_URL
 
 A value set this way takes priority over `.env.local`, but only in that terminal window. Afterwards,
 check in the portal's **Query editor** that the tables and 12 products are in the Azure database.
+A database that has paused may answer "not currently available": wait a minute and run the command
+again.
 
 ### Give the app its own limited user
 
@@ -227,6 +258,18 @@ ALTER ROLE db_datareader ADD MEMBER cloudcart_app;
 ALTER ROLE db_datawriter ADD MEMBER cloudcart_app;
 ```
 
+The portal editor may underline `=` and mention "mismatched input". The statement is valid Azure SQL:
+run it and read the result, or use **Classic experience**. Confirm the two roles with this query,
+which shows no password and makes a good screenshot:
+
+```sql
+SELECT u.name AS user_name, r.name AS role_name
+FROM sys.database_role_members m
+JOIN sys.database_principals r ON r.principal_id = m.role_principal_id
+JOIN sys.database_principals u ON u.principal_id = m.member_principal_id
+WHERE u.name = 'cloudcart_app';
+```
+
 ### Connect the web app
 
 In the web app, **Settings > Environment variables > App settings**, add `DATABASE_URL`:
@@ -236,11 +279,11 @@ sqlserver://<server>.database.windows.net:1433;database=cloudcart;user=cloudcart
 ```
 
 **Apply**. Do not add `trustServerCertificate=true`: it would switch off certificate checking.
-`connectionTimeout` is in milliseconds. This value moves into Key Vault in Phase 6.
+`connectionTimeout` is in milliseconds. This value later moved into Key Vault (section 10).
 
 ### Show stock updating live
 
-After the release in section 9, run this in **Query editor** and refresh the Camping Lantern page:
+Run this in **Query editor** and refresh the Camping Lantern page:
 
 ```sql
 UPDATE inventory SET stock = 2, updated_at = SYSUTCDATETIME()
@@ -253,7 +296,8 @@ code that needs them is pushed.
 ## 6. Stripe payments and webhook (Phase 3)
 
 Do sections 1 to 5 first. Use **test mode** or a **sandbox** only, preferably a sandbox separate from
-any real business. Enter keys yourself; never paste them into code or a chat.
+any real business. Enter keys yourself; never paste them into code or a chat. In a sandbox, open the
+pages below from inside that sandbox: the direct links go to ordinary test mode.
 
 ### Dashboard settings
 
@@ -275,8 +319,6 @@ any real business. Enter keys yourself; never paste them into code or a chat.
    `STRIPE_WEBHOOK_SECRET`, then **Apply**.
 
 ### Test a purchase
-
-After the release in section 9:
 
 1. Buy something on the live site with the Stripe test card `4242 4242 4242 4242`, any future date
    and any three-digit code. Never use a real card.
@@ -327,9 +369,10 @@ openssl rand -base64 32
 ### Google sign-in
 
 1. Sign in to <https://console.cloud.google.com> and create a project named `CloudCart`.
-2. **Google Auth Platform > Branding**: app name, support email and developer contact.
+2. **Google Auth Platform** (choose **Get started** if shown) **> Branding**: app name, support email and
+   developer contact.
 3. **Audience**: user type **External**. It can stay in **Testing**; add your own address as a test
-   user.
+   user. While in Testing, only test users can use Google sign-in.
 4. **Clients > Create client > Web application**. Under **Authorized redirect URIs** add both,
    exactly:
 
@@ -353,7 +396,7 @@ the requests made; for a few product pictures this is very small, but check your
 
 1. **Storage accounts > Create**: resource group `cloudcart-rg`, a unique lower-case name such as
    `cloudcart<your initials>`, the **same region**, **Standard** performance and **Locally-redundant
-   storage (LRS)**.
+   storage (LRS)**. For **Primary service** choose **Azure Blob Storage or Azure Data Lake Storage**.
 2. In the new account, **Settings > Configuration**: set **Allow Blob anonymous access** to
    **Enabled**, then **Save**. This lets visitors view product pictures. The app creates the
    `product-images` container on the first upload, readable by address only (nobody can list or change
@@ -373,30 +416,20 @@ the requests made; for a few product pictures this is very small, but check your
 
 ## 9. Release and check
 
-1. Create or update the database tables: in the same way as section 5, connect as the **admin** and
-   run `npm run db:deploy` (and `npm run db:seed` the first time). Do this **before** pushing.
-2. Check every setting from sections 2 and 5 to 8 is in place, including the GitHub variable.
-3. Release:
-
-```bash
-git switch main
-```
-
-```bash
-git merge phase-5-wishlist-admin
-```
+1. When the database design changes, connect as the **admin** (as in section 5) and run
+   `npm run db:deploy` **before** pushing. Run `npm run db:seed` the first time only.
+2. Check every setting from sections 2 and 5 to 8 is in place, including the GitHub variables.
+3. Release by pushing to `main`, which runs the deployment workflow:
 
 ```bash
 git push
 ```
 
-`phase-5-wishlist-admin` includes Phases 2 to 4.
-
 4. On the live site: create an account, then **Security > Set up two-step sign-in**, sign out and
    sign in again. Try **Continue with Google** with a Google account whose email you have not
    already registered with a password.
 5. Make your account an administrator (connected to the database as in section 5), then open the
-   account menu > **Manage products**:
+   account menu > **Manage products**. Type the email without curly quotes:
 
 ```bash
 npm run user -- make-admin <your email>
@@ -404,6 +437,9 @@ npm run user -- make-admin <your email>
 
 6. Add a product with a picture, change its stock and check the shop shows both. Save a product to
    your wishlist.
+
+A deployment replaces only the website's files. Products in the database and pictures in the storage
+account stay as they are.
 
 A lost phone is handled with `npm run user -- reset-mfa <email>`.
 
@@ -423,7 +459,137 @@ A lost phone is handled with `npm run user -- reset-mfa <email>`.
 | Uploaded picture is broken | `IMAGE_BASE_URL` missing or wrong as a GitHub variable: fix it and run the workflow again |
 | Checkout returns an error | `STRIPE_SECRET_KEY` missing or not a test key, Link not enabled, or `STRIPE_AUTOMATIC_TAX` on without Stripe Tax set up (Log stream shows which) |
 | After paying, Stripe sends you to the wrong address | `SITE_URL` missing or wrong |
+| Free database fails with `ProvisioningDisabled` | That region or compute setting is refused: try another region |
+| Webhook says it is not configured straight after saving the setting | The app is still restarting: wait a minute. If it continues, check the name `STRIPE_WEBHOOK_SECRET` |
+| `make-admin` says no account has that email | Curly quotes around the email, or the account is not registered |
+| Azure says multifactor authentication is required | Set it up at <https://aka.ms/mfasetup>, then sign in again |
+| **Application Insights** is greyed out in the web app's menu | Connect it with the two app settings in section 10 |
+| A setting shows a Key Vault error, or a feature breaks after switching to references | The identity lacks **Key Vault Secrets User** (wait a few minutes and apply again), a name is mistyped, or the copied value was wrong |
+| A page fails with 500 after about 30 seconds, then works | Most likely the free database waking after 15 idle minutes: open the site before a demonstration |
 
-## Later phases
+## 10. Scaling and monitoring (Phase 6)
 
-Front Door, autoscale, Application Insights and Key Vault (Phase 6) will be added to this file.
+Paid. Two P0v3 instances cost about $4.27 a day and three about $6.41, whether or not anyone visits.
+
+### Plan
+
+Web app > **App Service plan > Scale up (App Service plan)** > **Premium v3 P0V3** > **Select** >
+**Upgrade**. Nothing is redeployed. The site restarts, and its outgoing IP addresses may change.
+
+### General settings
+
+**Settings > Configuration > General settings**: **Session affinity** off, **HTTPS only** on, minimum
+TLS **1.2**, **Always On** off.
+
+Always On requests the home page every five minutes, and that page reads the database. The free
+database pauses only after 15 idle minutes, so Always On would keep it awake and could use up the
+monthly allowance within days. Turn it on only around a demonstration, then off.
+
+### Health check
+
+**Monitoring > Health check** > **Enable**, path `/api/health`, **Save** (restarts the app). After a few
+minutes both instances should show as healthy.
+
+### Autoscale
+
+**App Service plan > Scale out (App Service plan)** > **Rules Based**, then **Custom autoscale**. Name
+`cloudcart-autoscale`, **Scale based on a metric**, instance limits minimum **2**, maximum **3**,
+default **2**. Add two rules on the metric **CPU Percentage** (average), then **Save**:
+
+| Field | Scale out | Scale in |
+|---|---|---|
+| Operator and threshold | Greater than 70 | Less than 30 |
+| Duration (minutes) | 5 | 10 |
+| Operation | Increase count by 1 | Decrease count by 1 |
+| Cool down (minutes) | 5 | 5 |
+
+The **Run history** tab shows the instance count and each scaling event.
+
+### Application Insights
+
+The web app's **Application Insights** menu item was greyed out, so it was connected by hand:
+
+1. Create a **Log Analytics workspace** named `cloudcart-logs`, then an **Application Insights**
+   resource named `cloudcart-insights` that uses it. Both in `cloudcart-rg`, Sweden Central.
+2. Copy the **Connection string** from the resource's **Overview**. In the web app's app settings add
+   `APPLICATIONINSIGHTS_CONNECTION_STRING` (that value) and
+   `ApplicationInsightsAgent_EXTENSION_VERSION` set to `~3`, then **Apply**.
+3. After a few minutes of visits, data appears. Pin the **Overview** charts to a dashboard
+   (`CloudCart monitoring`). Under **Investigate**, use **Performance**, **Failures** and **Search**.
+
+The first 5 GB of data a month is free. Microsoft labels this agent as preview for Node.js. Large
+amounts of traffic are sampled, so **Search** may not list every request.
+
+### Load test
+
+`loadtest/shop.js` uses [k6](https://k6.io) to act as shoppers: home page, a category, a product, and
+now and then a checkout for a product that does not exist (refused with 409, so nothing is created).
+It starts with 5 shoppers, rises to 50 and holds them for 10 minutes. It takes 14 minutes and stops
+early if more than 5% of requests fail. Run it only against your own site.
+
+Before starting: open the shop to wake the database, and check autoscale shows two instances.
+
+```bash
+K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=docs/evidence/06-k6-run2-report.html k6 run -e PEAK_USERS=120 -e BASE_URL=https://<default domain> loadtest/shop.js
+```
+
+Change the report's file name to avoid overwriting an earlier one. While it runs,
+<http://localhost:5665> shows live charts; close that tab at the end so k6 can print its totals. On
+1 December, 50 shoppers (the default) reached only about 35% CPU; 120 passed 70% and added an
+instance. Results are in [ARCHITECTURE.md](ARCHITECTURE.md#scaling-and-monitoring). The refused
+checkouts appear as failed requests in Application Insights: that is expected.
+
+### SQL firewall
+
+SQL **server** > **Security > Networking**: **Public network access** on **Selected networks**, **Allow
+Azure services and resources** ticked, no firewall rule for your own computer (delete the
+`ClientIPAddress...` rule once the tables exist), minimum TLS **1.2** on the **Connectivity** tab.
+Add your address again only when you need to reach the database, and remove it afterwards.
+
+"Allow Azure services" stays, because the web app needs it. Narrowing it to the app's outbound
+addresses is risky: they can change when the plan changes.
+
+### Web app access restrictions (demonstration)
+
+Web app > **Settings > Networking** > **Public network access**. Choose **Enabled from select virtual
+networks and IP addresses**, then add a rule: **Deny**, priority 100, **IPv4**, your own address followed
+by `/32`. The **Unmatched rule action** must be **Allow** or the whole site is blocked. In 2026 the
+portal kept resetting that choice to Deny, so a second rule was added: **Allow**, priority 200,
+`0.0.0.0/0`. Check Allow is selected after adding the rules, then **Save**. Your computer gets
+**403 Forbidden** and other visitors are unaffected. The advanced tools (deployment) site has its own
+rules and was left alone.
+
+To remove everything, choose **Enabled from all networks** and **Save**.
+
+### Key Vault
+
+1. Create a vault `cloudcart-kv-jo` (Standard, Sweden Central, Azure role-based access control). Give
+   yourself **Key Vault Secrets Officer** under **Access control (IAM)**.
+2. Add one secret for each of these (names use hyphens): `auth-secret`, `mfa-encryption-key`,
+   `database-url`, `storage-connection-string`, `stripe-secret-key`, `stripe-webhook-secret` and
+   `google-client-secret`. Copy each value straight from the web app's app settings.
+3. Web app > **Settings > Identity** > **System assigned** > **On** > **Save**.
+4. On the vault's IAM page, give that identity **Key Vault Secrets User**.
+5. In the web app's app settings, replace each value with a reference such as
+   `@Microsoft.KeyVault(VaultName=cloudcart-kv-jo;SecretName=database-url)`. Do it in two batches, and
+   apply each time. Each should show **Key vault** with a green tick.
+6. Test: the shop's pages (database), a two-step sign-in and Google sign-in.
+
+If a reference cannot be resolved, the app receives the reference text instead of the secret. The
+Application Insights connection string was left as a normal setting, as Microsoft advises. A wrongly
+copied `MFA_ENCRYPTION_KEY` would stop existing two-step codes working; `npm run user -- reset-mfa
+<email>` recovers an account (add your address to the SQL firewall first).
+
+### After recording
+
+Stop most of the paid charges once the evidence is saved. These steps have not been tried yet.
+
+1. **Scale out (App Service plan)**: **Manual**, instance count **1**, **Save**.
+2. Turn **Always On** off.
+3. **Scale up (App Service plan)**: choose **Basic B1** (about $0.43 a day, enough for a live link until
+   the trial ends) or **Free F1**. The documentation does not say whether Key Vault references work on
+   Free, so if you choose it, check the shop and a sign-in straight away. If the shop breaks, scale back
+   up or put the real secret values back in the app settings.
+4. Check the site and `/api/health` load, because the report needs a working link. Free F1 has 60 CPU
+   minutes a day, and the monitoring agent uses some; if they run out, remove the two Application Insights
+   app settings.

@@ -1,11 +1,14 @@
 # Architecture
 
-What is built so far (Phases 0 to 5). Phase 6 adds Front Door, autoscale, Key Vault and
-Application Insights; Phase 7 completes this document.
+What is built so far (Phases 0 to 5, and autoscale and monitoring from Phase 6). Front Door is not
+built; Phase 7 completes this document.
 
 ```mermaid
 flowchart LR
-  User([User]) -->|HTTPS| App[Azure App Service<br/>Linux, Node 24, Next.js]
+  User([User]) -->|HTTPS| LB[App Service front end<br/>load balancer]
+  LB --> App[Azure App Service, 2 to 3 instances<br/>Linux, Node 24, Next.js]
+  Scale[Azure Monitor autoscale] -->|CPU rules| App
+  App -->|telemetry| Insights[Application Insights<br/>and Log Analytics]
   App -->|TLS| SQL[(Azure SQL Database)]
   App -->|upload| Blob[(Azure Blob Storage)]
   Blob -->|images, resized by the app| App
@@ -22,6 +25,7 @@ flowchart LR
 | App Service | Managed platform: no operating system patching, built-in HTTPS, health checks, autoscale and deployment slots | Virtual machines (more to manage); AKS (more than this app needs) |
 | Azure SQL Database | Managed relational database. Orders, items, stock and payments are related records that need transactions | Cosmos DB: suits very large, loosely structured data, but weaker fit for joins and multi-table transactions |
 | Blob Storage | Cheap object storage that every instance shares and that survives deployments | The web server's own disk: not shared between instances |
+| Azure Key Vault | Secrets are not stored in the web app's settings. The app reads them through its own managed identity, which has a read-only role on the vault | Leaving secrets in app settings, where anyone who can open the settings can read them |
 | GitHub Actions | Repeatable, checked deployments | Deploying from a laptop |
 | Prisma | Typed, parameterised queries and migration scripts kept in git | The `mssql` package with hand-written SQL and our own migration runner |
 
@@ -115,29 +119,107 @@ kept for its database-free sessions; moving is a possible future step.
 - An order status can only move one step at a time, even if two administrators click together.
 - Wishlists use the signed-in user's id from the session, never one sent by the browser.
 
+## Scaling and monitoring
+
+| Part | Set-up | Why |
+|---|---|---|
+| Plan | Premium v3 P0v3 | The portal listed Standard as legacy; P0v3 cost slightly less per hour with 4 GB instead of 1.75 GB |
+| Load balancing | App Service's built-in front end, session affinity off | Sign-in is held in a cookie, so any instance can serve any request |
+| Autoscale | 2 to 3 instances. Add one when average CPU is above 70% for 5 minutes; remove one when below 30% for 10 minutes | Two survive one failing; three caps cost; the gap between 70% and 30% avoids repeated changes |
+| Health check | `/api/health` on every instance each minute | A failing instance stops receiving visitors. It does not query the database, so a slow database cannot make every instance look broken |
+| Monitoring | Application Insights with a Log Analytics workspace | Requests, response times and failures without changing code |
+| Always On | Off except around a demonstration | It requests the home page every 5 minutes, which would keep the free database awake and use up its monthly allowance |
+
+Application Insights is attached by Microsoft's agent, using two app settings, because the portal
+button was greyed out. This option is labelled preview for Node.js.
+
+### Load test results (1 December 2026, times in UTC)
+
+`loadtest/shop.js` browses the home, category and product pages, and sometimes sends a checkout that
+is refused. Times are measured from one computer, so they include the internet journey to Sweden.
+
+**Run 1: up to 50 shoppers, two instances** (stopped after 9 minutes). 18,188 requests, none failed.
+Average response 95 ms when quiet and about 92 ms at 50 shoppers. CPU levelled at about 35%, so
+autoscale correctly did nothing.
+
+**Run 2: up to 120 shoppers** (14 minutes). 68,344 requests, none failed. CPU reached about 80% on two
+instances, and autoscale added a third at **02:20:41**.
+
+| Period | Instances | Requests a second | Average response | Typical 95th percentile |
+|---|---|---|---|---|
+| Quiet, 02:10 to 02:12 | 2 | 5 | 86 ms | 113 ms |
+| Full load, 02:13:20 to 02:20:40 | 2 | 104 | 188 ms | 372 ms |
+| Full load, 02:21:30 to 02:23:10 | 3 | 105 | 167 ms | 270 ms |
+
+"Typical 95th percentile" is the middle value of the figures k6 records every 10 seconds. How to read
+this fairly:
+
+- The third instance improved response times, but the period measured after it is short.
+- Both periods had brief slow spikes (95th percentile up to 3.7 s before and 2.4 s after). Their cause
+  was not investigated; the database is one possibility.
+- The request rate stayed the same because the number of shoppers was fixed.
+- After the test, autoscale returned to two instances (seen in the portal's run history).
+
+The raw results are in [evidence](evidence/) (`06-k6-*`).
+
 ## Security so far
 
-- Secrets are App Settings or a local gitignored file, never in code.
+- Secrets are in Azure Key Vault, read by the web app through its managed identity (read-only role,
+  no password or key), or in a local gitignored file. Never in code. The Application Insights
+  connection string is an ordinary app setting.
 - The database connection is encrypted and the app uses a user limited to reading and writing rows.
 - Queries are parameterised.
 - Checkout trusts only product ids and quantities from the browser.
 - Only Stripe test-mode keys are accepted.
-- Webhooks must carry a valid Stripe signature. Session ids are kept out of the logs.
+- Webhooks must carry a valid Stripe signature. Session ids are kept out of the app's own log
+  messages. Application Insights records page addresses, so the confirmation page's address, which
+  contains the session id, can appear there.
 - Account pages need a signed-in user; admin pages need an administrator.
 - Security headers: content security policy, HTTPS only (HSTS), no framing, no type guessing.
 - Sign-in, registration and code entry are rate limited.
+- The SQL server accepts only Azure services and has no rule for the administrator's own computer; TLS
+  1.2 is the minimum.
+- App Service access restrictions were demonstrated by blocking one address (403) and removing the rule.
+
+## Front Door and rate limiting: planned, not built
+
+Azure Front Door would add a CDN (keeping static files and images close to visitors) and a global
+entry point. It has **not** been added. Requests go straight to App Service, whose built-in load
+balancer shares them between the instances.
+
+**Rate limiting suits the current set-up.** `lib/auth/request-ip.ts` takes the last address in
+`X-Forwarded-For`, which is the one Azure's front end adds. With Front Door in front, that last
+address would be Front Door's, so unrelated visitors would share a limit and one person's failed
+sign-ins could block others.
+
+The change we would make before adding Front Door:
+
+1. Read the visitor's address from the `X-Azure-SocketIP` header, which Front Door takes from the
+   connection itself. `X-Azure-ClientIP` and earlier `X-Forwarded-For` entries can be faked.
+2. Accept traffic only from our own Front Door, using App Service access restrictions on the
+   `AzureFrontDoor.Backend` service tag and our `X-Azure-FDID` value. Otherwise someone could call the
+   site directly with a made-up header.
+3. Test that two visitors get separate limits, then update `SITE_URL`, `AUTH_URL`, the Google redirect
+   address and the Stripe webhook address.
+
+Sources: [Front Door headers](https://learn.microsoft.com/en-us/azure/frontdoor/front-door-http-headers-protocol),
+[securing the origin](https://learn.microsoft.com/en-us/azure/frontdoor/origin-security).
 
 ## Known limitations and future improvements
 
+- No CDN yet, and rate limiting must change before Front Door is added (see above).
 - The database is reachable through its public endpoint ("Allow Azure services"). Use a private
   endpoint.
-- The app signs in to SQL with a password. A managed identity would remove it.
+- The app signs in to SQL with a password, now kept in Key Vault. A managed identity for SQL would
+  remove it.
 - Stock is not held during payment. Reserving it would prevent "review" orders.
 - Email addresses are not verified and there is no password reset or backup codes (both need email
   or extra storage).
 - A stolen session cookie works until it expires (8 hours).
 - The content security policy allows inline scripts; per-request nonces would tighten it.
-- Storage is accessed with an account key. A managed identity would remove it.
+- Storage is accessed with an account key, now kept in Key Vault. A managed identity would remove it.
+- Key Vault accepts connections from any network and has purge protection off. Rotated secrets reach
+  the app after its next restart or within 24 hours.
 - Products cannot be deleted (past orders refer to them), and replaced pictures are left in storage.
 - Setting stock overwrites the number, so a sale at the same moment can be lost from the count.
 - One region only.

@@ -8,7 +8,7 @@ IDs, email addresses and any key or password. Never use **Show values** while ca
 | File name | What to capture | Caption (fill in) |
 |---|---|---|
 | `01-resource-group.png` | `cloudcart-rg` showing the plan and web app | |
-| `01-plan-s1.png` | App Service plan showing the Standard S1 tier and region | |
+| `01-plan.png` | App Service plan showing its pricing tier and region | |
 | `01-live-site.png` | The home page with the `https://` address visible | |
 | `01-health-check.png` | Health check enabled with path `/api/health` | |
 | `01-github-actions.png` | A successful "Deploy to Azure" run | |
@@ -48,3 +48,30 @@ IDs, email addresses and any key or password. Never use **Show values** while ca
 | `05-admin-stock.png` | Editing stock, then the product page showing it | |
 | `05-blob-container.png` | Uploaded images in the container (no keys visible) | |
 | `05-admin-orders.png` | Moving an order along, with the tracking page | |
+
+## Phase 6: scaling and monitoring
+
+| File name | What to capture | Caption (fill in) |
+|---|---|---|
+| `06-autoscale-rules.png` | The two rules and the 2 to 3 instance limits | |
+| `06-run-history.png` | Instance count going 2 to 3 (02:20 on 1 December) and back, with the events | |
+| `06-cpu.png` | Plan CPU Percentage passing 70% during the second load test | |
+| `06-health-instances.png` | Health check with healthy instances | |
+| `06-insights-performance.png` | Application Insights Performance, set to the test's time range | |
+| `06-insights-failures.png` | Failures (the refused checkouts are expected) | |
+| `06-dashboard.png` | The CloudCart monitoring dashboard | |
+| `06-k6-chart.png` | k6 request rate and response time across the second run | |
+
+Already saved by k6: `06-k6-summary.txt` and `06-k6-report.html` (50 shoppers),
+`06-k6-run2-summary.txt` and `06-k6-run2-report.html` (120 shoppers).
+
+## Phase 6: security controls
+
+| File name | What to capture | Caption (fill in) |
+|---|---|---|
+| `06-sql-networking.png` | Selected networks, Azure services ticked, no rule for your own computer (cover addresses) | |
+| `06-access-restriction.png` | The rules list with the deny rule | |
+| `06-access-restriction-403.png` | The 403 Forbidden page | |
+| `06-keyvault-secrets.png` | The vault's secret names (no values) | |
+| `06-keyvault-role.png` | The role assignment: the web app with Key Vault Secrets User | |
+| `06-app-settings-references.png` | App settings with the Key vault source and green ticks (values hidden) | |

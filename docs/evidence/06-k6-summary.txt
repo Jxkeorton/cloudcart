@@ -1,0 +1,47 @@
+Load test started 2026-12-01 02:00:15 UTC
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.95' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 18188   33.066469/s
+    checks_succeeded...: 100.00% 18188 out of 18188
+    checks_failed......: 0.00%   0 out of 18188
+
+    ✓ home page loads
+    ✓ category page loads
+    ✓ product page loads
+    ✓ checkout refuses an unknown product
+
+    CUSTOM
+    page_time_1_baseline...........: avg=95.48ms min=66.59ms med=91.25ms max=346.17ms p(90)=117.72ms p(95)=128.8ms 
+    page_time_2_peak_first_half....: avg=93.48ms min=57.26ms med=84.75ms max=568.05ms p(90)=122.5ms  p(95)=143.8ms 
+    page_time_3_peak_second_half...: avg=91.45ms min=58.59ms med=84.88ms max=499.83ms p(90)=119.1ms  p(95)=136.46ms
+
+    HTTP
+    http_req_duration..............: avg=92.54ms min=49.5ms  med=84.73ms max=568.05ms p(90)=120.58ms p(95)=140.62ms
+      { expected_response:true }...: avg=92.54ms min=49.5ms  med=84.73ms max=568.05ms p(90)=120.58ms p(95)=140.62ms
+    http_req_failed................: 0.00%  0 out of 18188
+    http_reqs......................: 18188  33.066469/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.29s   min=1.82s   med=3.28s   max=4.89s    p(90)=3.96s    p(95)=4.15s   
+    iterations.....................: 5837   10.611886/s
+    vus............................: 50     min=1          max=50
+    vus_max........................: 50     min=50         max=50
+
+    NETWORK
+    data_received..................: 219 MB 398 kB/s
+    data_sent......................: 3.4 MB 6.1 kB/s
+
+
+
+time="2026-12-01T02:09:25Z" level=error msg="test run was aborted because k6 received a 'interrupt' signal"

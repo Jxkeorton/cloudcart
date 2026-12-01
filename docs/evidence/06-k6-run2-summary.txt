@@ -1,0 +1,48 @@
+Load test (120 shoppers) started 2026-12-01 02:09:30 UTC
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.95' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 68344   81.106426/s
+    checks_succeeded...: 100.00% 68344 out of 68344
+    checks_failed......: 0.00%   0 out of 68344
+
+    ✓ home page loads
+    ✓ category page loads
+    ✓ product page loads
+    ✓ checkout refuses an unknown product
+
+    CUSTOM
+    page_time_1_baseline...........: avg=86.37ms  min=62.66ms med=81.14ms  max=212.57ms p(90)=107.46ms p(95)=120.03ms
+    page_time_2_peak_first_half....: avg=185.15ms min=57.02ms med=129.58ms max=2.68s    p(90)=317.06ms p(95)=450.54ms
+    page_time_3_peak_second_half...: avg=187.06ms min=57.96ms med=118.83ms max=4.32s    p(90)=285.43ms p(95)=425.77ms
+
+    HTTP
+    http_req_duration..............: avg=178.25ms min=49.73ms med=118.58ms max=4.32s    p(90)=292.08ms p(95)=422.19ms
+      { expected_response:true }...: avg=178.25ms min=49.73ms med=118.58ms max=4.32s    p(90)=292.08ms p(95)=422.19ms
+    http_req_failed................: 0.00%  0 out of 68344
+    http_reqs......................: 68344  81.106426/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.55s    min=1.84s   med=3.49s    max=10.15s   p(90)=4.28s    p(95)=4.57s   
+    iterations.....................: 22055  26.173508/s
+    vus............................: 1      min=1          max=120
+    vus_max........................: 120    min=120        max=120
+
+    NETWORK
+    data_received..................: 823 MB 976 kB/s
+    data_sent......................: 13 MB  15 kB/s
+
+
+
+Load test finished 2026-12-01 02:32:09 UTC
+k6 exit code 0

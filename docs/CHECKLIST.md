@@ -1,68 +1,92 @@
 # CloudCart: remaining tasks
 
-As of Friday 27 November 2026. **Deployed demo: Monday 30 November. Video: Thursday 3 December.**
+As of Tuesday 1 December 2026. **Video: Thursday 3 December** (confirm the date on Moodle).
 
 **(You)** needs your accounts or judgement. **(Claude)** can be done in a Claude Code session.
 Click-by-click steps are in [AZURE_SETUP.md](AZURE_SETUP.md) (section numbers below).
 
 ## Where things stand
 
-Phases 0 to 5 are built and tested on your Mac, on branch `phase-5-wishlist-admin`. There is no
-GitHub remote yet, and nothing has been confirmed as running on Azure.
+Phases 0 to 5 are on `main` and deployed to Azure (Sweden Central). Phase 6 autoscale, health check,
+monitoring and load test are working, and the security controls in section 3 are done. Front Door is
+not built. Phase 7 is not done.
 
-## 1. Deploy (by Sat 28 or Sun 29)
+## 1. Deploy
 
-Start on free tiers. Do these in order.
-
-- [ ] (You) Create the resource group, plan (Free F1) and web app. Check your subscription also offers
-      S1, which Phase 6 needs (section 1)
-- [ ] (You) Add app settings, startup command, HTTPS settings and health check (section 2)
-- [ ] (You) Create the private GitHub repository, add the publish profile and variables, push `main`
-      (section 3)
-- [ ] (You) Confirm the live site and `/api/health` load (section 4)
-- [ ] (You) Create Azure SQL, firewall rules, tables, sample data and the limited app user (section 5)
-- [ ] (You) Add the Stripe test key, enable Card and Link, create the webhook (section 6)
-- [ ] (You) Add `AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `AUTH_URL` and set up Google sign-in (section 7)
-- [ ] (You) Create the storage account and add `IMAGE_BASE_URL` in Azure **and** GitHub (section 8)
-- [ ] (You) Run `npm run db:deploy`, merge `phase-5-wishlist-admin` into `main`, push (section 9)
-- [ ] (You) Make your account an administrator (section 9)
+- [x] (You) Create the resource group, plan (Free F1) and web app (section 1)
+- [x] (You) Add app settings, startup command and HTTPS settings (section 2)
+- [x] (You) Add the publish profile and variables to GitHub, run the workflow (section 3)
+- [x] Confirm the live site and `/api/health` load (section 4)
+- [x] (You) Create Azure SQL, firewall rules, tables, sample data and the limited app user (section 5)
+- [x] (You) Add the Stripe test key, enable Card and Link, create the webhook (section 6)
+- [x] (You) Add `AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `AUTH_URL` and set up Google sign-in (section 7)
+- [x] (You) Create the storage account and add `IMAGE_BASE_URL` in Azure **and** GitHub (section 8)
+- [x] (You) Make your account an administrator (section 9)
 
 ## 2. Test the live site
 
-None of these has been tried for real yet.
+Ticked items passed on 30 November or 1 December.
 
-- [ ] Register, set up two-step sign-in with your phone, sign out and back in
-- [ ] Sign in with Google
-- [ ] Buy with card `4242 4242 4242 4242`: order appears, stock drops, webhook shows 200 in Stripe
-- [ ] Buy a second time with Link: both methods show in the payments table
-- [ ] Add a product with a picture, change its stock, check the shop shows both
-- [ ] Move an order along and watch the tracking page update
-- [ ] Save and remove a wishlist item
-- [ ] Run `BASE_URL=https://<your site> npm run test:e2e` (tests that create data are skipped)
+- [x] Register, set up two-step sign-in with your phone, sign out and back in
+- [x] Sign in with Google
+- [x] Buy with card `4242 4242 4242 4242`: order appears, stock drops, webhook shows 200 in Stripe
+- [x] Try the declined card `4000 0000 0000 0002`
+- [ ] Buy a second time with Link: both methods show in the payments table (skipped for now)
+- [x] Check the payments page
+- [x] Add a product with a picture and check the shop shows it
+- [x] Change a product's stock and check the shop shows it
+- [ ] Change stock with SQL and refresh the product page (skipped: shown through admin instead)
+- [x] Move an order along and watch the tracking page update
+- [x] Save and remove a wishlist item
+- [x] Run `BASE_URL=https://<your site> npm run test:e2e` (63 passed, 23 skipped)
 
-## 3. Phase 6: scaling and monitoring (by Mon 30)
+## 3. Cloud security controls (done on 1 December)
 
-Uses paid resources: create them just before collecting evidence.
+Portal steps are in section 10 of [AZURE_SETUP.md](AZURE_SETUP.md). Take each screenshot with no secret
+values, IP addresses or subscription IDs showing.
 
-- [ ] (Claude) Write the portal steps for Front Door, autoscale, Application Insights and Key Vault
-- [ ] (Claude) Write the `k6` load test in `loadtest/` (browse, view a product, checkout validation)
-- [ ] (Claude) Fix rate limiting for Front Door: it currently reads the last address in
-      `X-Forwarded-For`, which would be Front Door's, so visitors would share one limit
-- [ ] (You) Scale the plan up to Standard S1, turn on Always On
-- [ ] (You) Run at least 2 instances and add autoscale rules (out above 70% CPU, in below 30%, maximum
-      3 or 4)
-- [ ] (You) Create Front Door (Standard): health probe `/api/health`, cache only static files and
-      images, never pages or `/api`
-- [ ] (You) Restrict the web app to Front Door traffic if practical
-- [ ] (You) If Front Door becomes the public address, update `SITE_URL`, `AUTH_URL`, the Google
-      redirect URI, the Stripe webhook URL and the GitHub `SITE_URL` variable
-- [ ] (You) Retest sign-in, admin forms, checkout and the webhook through Front Door
-- [ ] (You) Turn on Application Insights; save views of requests, response time, failures and
-      instance count
-- [ ] (You) Move secrets to Key Vault using the web app's managed identity
-- [ ] (You) Run the load test and capture instances scaling out, with latency before and after
+- [x] (Claude) Write the portal steps for Key Vault and web app access restrictions
+- [x] (You) **Key Vault**: managed identity on, read-only role on the vault, seven secrets moved and the
+      app settings now show as Key Vault references. Two-step and Google sign-in worked afterwards; a
+      test card purchase and an image upload were not repeated, so the Stripe and storage values are
+      untested in use
+- [x] (You) **HTTPS only**: On with minimum TLS 1.2 (seen on 1 December)
+- [x] (You) **SQL firewall**: your own computer's rule removed; "Allow Azure services" kept and
+      explained as a known limitation, because the web app's outbound addresses can change with the plan
+- [x] (You) **Web app access restrictions**: blocked one address, saw the 403, removed the rule. Nothing
+      was left switched on
+- [ ] (You) Save the screenshots for these (the rules list, the 403, the identity and role assignment,
+      and the settings shown as Key Vault references)
 
-## 4. Phase 7: security, compliance and documents (Tue 1 to Wed 2)
+## 4. Phase 6: scaling and monitoring (in progress)
+
+Both assessment briefs list auto-scaling, CDN-backed delivery and load balancing. Paid resources are
+running: **scale down after recording** (two P0v3 instances cost about $4.27 a day; Basic B1 is about
+$0.43 a day, see "After recording" in section 10 of [AZURE_SETUP.md](AZURE_SETUP.md)).
+
+- [x] (You) Move the plan to Premium v3 P0v3 (instead of Standard S1, which the portal lists as legacy)
+- [x] (You) Turn on the health check; two healthy instances seen
+- [x] (You) Save autoscale rules: 2 to 3 instances, out above 70% CPU, in below 30%
+- [x] (You) Connect Application Insights and pin the charts to a dashboard
+- [x] (Claude) Write the `k6` load test in `loadtest/`
+- [x] Run the load test: a third instance was added at 02:20:41 UTC on 1 December, with no failed
+      requests (results in [ARCHITECTURE.md](ARCHITECTURE.md#scaling-and-monitoring))
+- [x] (You) Confirm autoscale returned to two instances
+- [x] (Claude) Rerun the live browser tests after the scaling changes (1 December: 63 passed, 23
+      skipped)
+- [ ] (You) Retest by hand on two instances: sign-in with a two-step code, Google sign-in, a test card
+      purchase with its webhook, and an admin stock change (not done since the plan change)
+- [ ] (You) Save the Phase 6 screenshots listed in [evidence/README.md](evidence/README.md)
+- [ ] (You) Turn **Always On** on only around recording, then off (it keeps the free database awake)
+- [x] (Claude) Write the Phase 6 portal steps (section 10 of [AZURE_SETUP.md](AZURE_SETUP.md))
+
+Not implemented, to describe as a future improvement
+([ARCHITECTURE.md](ARCHITECTURE.md#front-door-and-rate-limiting-planned-not-built)):
+
+- Azure Front Door (CDN), so **CDN-backed delivery from the briefs is not shown**
+- The rate limiting change Front Door needs. Rate limiting works as it is without Front Door
+
+## 5. Phase 7: security, compliance and documents (Tue 1 to Wed 2)
 
 - [ ] (Claude) `/privacy` page: what is collected, why, how long, and processors (Azure, Stripe,
       Google); say that only essential cookies are used
@@ -71,11 +95,34 @@ Uses paid resources: create them just before collecting evidence.
       of secrets, `npm audit`
 - [ ] (Claude) Finish [ARCHITECTURE.md](ARCHITECTURE.md): final diagram, lessons learned, future
       improvements
-- [ ] (Claude) `DEMO_SCRIPT.md` for a 10 to 15 minute demo
+- [ ] (Claude) In [ARCHITECTURE.md](ARCHITECTURE.md), turn the "Security so far" list into a security
+      table with an **infrastructure (Azure) column** beside the code fixes, one row per layer: network,
+      identity and access, secrets, data, application, monitoring
+- [ ] (Claude) `DEMO_SCRIPT.md` for a 10 to 15 minute demo, with the security section in the layer order
+      below
 - [ ] (Claude) Final README and a draft acknowledgement statement
 - [ ] (You) Check this list and the demo script against the PRES1 brief (not yet checked by Claude)
 
-## 5. Evidence, practice and submission (by Thu 3)
+## 6. Video: security section structure
+
+Present security by cloud layer, so the work in the code reads as **one layer of a cloud security
+design**. That is the framing the marks reward. Only claim what is live when you record.
+
+1. **Network**: HTTPS only, TLS version, SQL firewall, web app access restrictions
+2. **Identity and access**: sign-in with two-step codes, admin checks, limited SQL user, managed identity
+3. **Secrets**: Key Vault references, nothing in git
+4. **Data (encryption and GDPR)**: encryption in transit and at rest, EU region, card details stay with
+   Stripe, privacy page, data export and account deletion
+5. **Application**: signed webhooks, parameterised queries, security headers, rate limits
+6. **Monitoring**: Application Insights and logs
+
+Not built as of 1 December, so do not present them as live: the privacy page, data export and account
+deletion. Web app access restrictions were demonstrated and then removed, so say "demonstrated", not
+"in place".
+
+- [ ] (You) Build the security slides and narration in this order, in your own words
+
+## 7. Evidence, practice and submission (by Thu 3)
 
 - [ ] (You) Take the screenshots in [evidence/README.md](evidence/README.md), with captions and no
       keys, emails or subscription IDs
@@ -84,16 +131,18 @@ Uses paid resources: create them just before collecting evidence.
 - [ ] (You) Read through the code and docs until you can explain each part
 - [ ] (You) Warm up the site and database a few minutes before recording
 - [ ] (You) Record and submit the video
+- [ ] (You) Check the report deadline against the end of the Free Trial (about 30 December): the
+      report needs a link to the live app
 - [ ] (You) After evidence is safe, delete or scale down paid Azure resources (check whether marking
-      needs the site to stay live first)
+      needs the site to stay live first). Steps: "After recording" in section 10 of
+      [AZURE_SETUP.md](AZURE_SETUP.md)
 
 ## If time runs short
 
-Cut from the bottom of this order: deployment, orders and payments, sign-in, autoscale and load test
-evidence, wishlist, admin, polish. Everything up to admin is already built, so protect deployment and
-Phase 6 evidence first.
+Deployment, orders, sign-in, wishlist, admin, scaling and the security controls are live, so protect the
+recording first, then the documents, then polish.
 
 ## Known limitations (mention these, no need to fix)
 
 No email verification, password reset or backup codes. Stock is not reserved during payment. Products
-cannot be deleted. One region only. Auth.js v5 is still labelled beta.
+cannot be deleted. One region only, in the EU (Sweden Central). Auth.js v5 is still labelled beta.
