@@ -3,6 +3,7 @@ import type Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe'
 import { getPaidOrder } from '@/lib/stripe-order'
 import { recordPaidOrder } from '@/lib/db/orders'
+import { logError } from '@/lib/log'
 
 const reply = (body: object, status = 200) => NextResponse.json(body, { status })
 
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
         break
     }
   } catch (error) {
-    console.error(`Event ${event.id} failed`, error)
+    logError(`Event ${event.id} failed`, error)
     return reply({ error: 'Could not process the event.' }, 500)
   }
 

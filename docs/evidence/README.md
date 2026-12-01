@@ -75,3 +75,12 @@ Already saved by k6: `06-k6-summary.txt` and `06-k6-report.html` (50 shoppers),
 | `06-keyvault-secrets.png` | The vault's secret names (no values) | |
 | `06-keyvault-role.png` | The role assignment: the web app with Key Vault Secrets User | |
 | `06-app-settings-references.png` | App settings with the Key vault source and green ticks (values hidden) | |
+
+## Phase 7: privacy and security
+
+| File name | What to capture | Caption (fill in) |
+|---|---|---|
+| `07-privacy-page.png` | The `/privacy` page with the data table | |
+| `07-data-export.png` | The downloaded JSON (blur your email and address) | |
+| `07-delete-account.png` | The delete confirmation page, then the home page notice | |
+| `07-npm-audit.png` | `npm audit` reporting 0 vulnerabilities | |

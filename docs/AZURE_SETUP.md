@@ -523,7 +523,8 @@ amounts of traffic are sampled, so **Search** may not list every request.
 ### Load test
 
 `loadtest/shop.js` uses [k6](https://k6.io) to act as shoppers: home page, a category, a product, and
-now and then a checkout for a product that does not exist (refused with 409, so nothing is created).
+now and then a checkout for a product that does not exist (refused with 409, or 429 once the checkout
+rate limit of 30 per 10 minutes per address is reached, so nothing is created).
 It starts with 5 shoppers, rises to 50 and holds them for 10 minutes. It takes 14 minutes and stops
 early if more than 5% of requests fail. Run it only against your own site.
 

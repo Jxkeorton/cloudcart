@@ -9,7 +9,8 @@ Click-by-click steps are in [AZURE_SETUP.md](AZURE_SETUP.md) (section numbers be
 
 Phases 0 to 5 are on `main` and deployed to Azure (Sweden Central). Phase 6 autoscale, health check,
 monitoring and load test are working, and the security controls in section 3 are done. Front Door is
-not built. Phase 7 is not done.
+not built. The Phase 7 branch (privacy page, data export and deletion, security review, documents) is
+merged; it has not been tried by hand.
 
 ## 1. Deploy
 
@@ -88,19 +89,23 @@ Not implemented, to describe as a future improvement
 
 ## 5. Phase 7: security, compliance and documents (Tue 1 to Wed 2)
 
-- [ ] (Claude) `/privacy` page: what is collected, why, how long, and processors (Azure, Stripe,
+- [x] (Claude) `/privacy` page: what is collected, why, how long, and processors (Azure, Stripe,
       Google); say that only essential cookies are used
-- [ ] (Claude) Account data export and **delete my account**
-- [ ] (Claude) Security review: input checks on every route and form, cookies, rate limits, logs free
+- [x] (Claude) Account data export and **delete my account**
+- [x] (Claude) Security review: input checks on every route and form, cookies, rate limits, logs free
       of secrets, `npm audit`
-- [ ] (Claude) Finish [ARCHITECTURE.md](ARCHITECTURE.md): final diagram, lessons learned, future
+- [x] (Claude) Finish [ARCHITECTURE.md](ARCHITECTURE.md): final diagram, lessons learned, future
       improvements
 - [ ] (Claude) In [ARCHITECTURE.md](ARCHITECTURE.md), turn the "Security so far" list into a security
       table with an **infrastructure (Azure) column** beside the code fixes, one row per layer: network,
       identity and access, secrets, data, application, monitoring
-- [ ] (Claude) `DEMO_SCRIPT.md` for a 10 to 15 minute demo, with the security section in the layer order
-      below
-- [ ] (Claude) Final README and a draft acknowledgement statement
+- [x] (Claude) `DEMO_SCRIPT.md` for a 10 to 15 minute demo
+- [ ] (Claude) Put the security part of `DEMO_SCRIPT.md` in the layer order of section 6
+- [x] (Claude) Final README and a draft acknowledgement statement
+- [x] (You) Merge the Phase 7 branch (merged on 1 December; its checks ran in the deployment workflow)
+- [ ] (You) Run `npm run test:integration` (needs your local database) and try the new features by
+      hand: download your data, and delete a throwaway account that has an order. Neither was
+      done before the merge
 - [ ] (You) Check this list and the demo script against the PRES1 brief (not yet checked by Claude)
 
 ## 6. Video: security section structure
@@ -116,9 +121,9 @@ design**. That is the framing the marks reward. Only claim what is live when you
 5. **Application**: signed webhooks, parameterised queries, security headers, rate limits
 6. **Monitoring**: Application Insights and logs
 
-Not built as of 1 December, so do not present them as live: the privacy page, data export and account
-deletion. Web app access restrictions were demonstrated and then removed, so say "demonstrated", not
-"in place".
+Built and merged on 1 December, but not yet tried by hand: the privacy page, data export and account
+deletion. Only claim them once you have used them live. Web app access restrictions were demonstrated and
+then removed, so say "demonstrated", not "in place".
 
 - [ ] (You) Build the security slides and narration in this order, in your own words
 

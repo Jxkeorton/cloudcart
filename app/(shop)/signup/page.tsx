@@ -35,6 +35,13 @@ export default async function SignUp({ searchParams }: Props) {
           hint="At least 10 characters."
         />
       </ActionForm>
+      <p className="mt-4 text-center text-sm text-muted-foreground">
+        See how we use your details in the{' '}
+        <Link href="/privacy" className="underline underline-offset-4">
+          privacy notice
+        </Link>
+        .
+      </p>
       <p className="mt-6 text-center">
         Already have an account?{' '}
         <Link

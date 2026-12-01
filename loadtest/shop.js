@@ -2,7 +2,7 @@
 // response time changes while it does.
 //
 // It only reads pages and sends a checkout request for a product that does not exist, which the
-// site refuses before contacting Stripe. It creates no accounts, orders or payments.
+// site refuses before contacting Stripe (409, or 429 once the checkout rate limit is reached). It creates no accounts, orders or payments.
 // Run it only against your own site. How to run it: docs/AZURE_SETUP.md, "Load test".
 import http from 'k6/http'
 import exec from 'k6/execution'
@@ -86,10 +86,10 @@ export default function shopper() {
       JSON.stringify({ items: [{ id: 'load-test-no-such-product', quantity: 1 }] }),
       {
         headers: { 'Content-Type': 'application/json' },
-        responseCallback: http.expectedStatuses(409), // the correct answer, so not a failure
+        responseCallback: http.expectedStatuses(409, 429), // correct answers, so not failures
         tags: { name: 'checkout validation' },
       },
     )
-    check(response, { 'checkout refuses an unknown product': (r) => r.status === 409 })
+    check(response, { 'checkout refuses an unknown product': (r) => r.status === 409 || r.status === 429 })
   }
 }
