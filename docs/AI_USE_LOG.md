@@ -13,7 +13,19 @@ acknowledgement statement can be accurate. Add to it after each piece of work.
 | 27 Nov 2026 | Claude Code (Claude Sonnet 5.5) | Phase 5: added the wishlist, admin product, stock, image upload and order status pages, tests (including a local storage emulator) and storage setup steps. Azure setup steps are carried out by the student. | |
 | 30 Nov to 1 Dec 2026 | Claude Code (Claude Sonnet 5.5) | Deployment: guided the Azure, GitHub, database, Google sign-in, Stripe test mode and image storage setup step by step, diagnosed setup errors, and checked the GitHub settings and the live health, shop, sign-in, checkout and webhook addresses. The student created and configured the cloud services, entered the secrets and carried out the sign-in and payment tests. | |
 | 30 Nov 2026 | Claude Code (Claude Sonnet 5.5) | Changed the sample catalogue to the outdoor gear theme the student chose: drafted 12 products for approval, updated the seed data, placeholder images, shop wording, tests and guide. | |
+| 1 Dec 2026 | Claude Code (Claude Sonnet 5.5) | Phase 7: wrote the privacy notice, account data download and account deletion (with tests), reviewed the routes and forms for security and added rate limits to checkout, safer error logging and a limit on product id length, ran `npm audit`, finished the architecture document (final diagram, privacy design, security review, lessons learned, future work), and wrote the demo script, README updates and the draft acknowledgement statement. | |
 
 ## Acknowledgement statement
 
-To be drafted in Phase 7 and rewritten in the student's own words.
+**Draft, to be rewritten in your own words** (check it against the unit's AI Acknowledged instructions):
+
+> I used Claude Code, an AI coding assistant made by Anthropic, while building CloudCart. I decided
+> what the project should do and which Azure services to use. Claude Code wrote most of the first draft
+> of the application code (the storefront, database layer, Stripe webhook, sign-in, admin pages and
+> tests), the GitHub Actions workflow, and the first drafts of the setup guide, architecture document,
+> privacy notice and demo script. It also guided me through the Azure, GitHub, Stripe and Google
+> setup and helped diagnose errors. I created and configured the cloud resources myself, entered all
+> secrets myself, ran the tests, deployed the site, and carried out the sign-in and payment tests. I
+> reviewed the code and documents [describe what you checked], and I can explain how each part works.
+> Where my review found problems [describe, or delete this sentence], I changed them. The AI use log in
+> `docs/AI_USE_LOG.md` lists each piece of AI assisted work with the date and what I reviewed.

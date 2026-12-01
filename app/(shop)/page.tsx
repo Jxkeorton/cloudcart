@@ -5,11 +5,17 @@ import SectionHeading from '@/components/SectionHeading'
 import TrustStrip from '@/components/TrustStrip'
 import { getProducts } from '@/lib/db'
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ account?: string }> }) {
+  const deleted = (await searchParams).account === 'deleted'
   const products = await getProducts()
 
   return (
     <>
+      {deleted && (
+        <p role="status" className="bg-surface px-4 py-3 text-center font-semibold">
+          Your account has been deleted.
+        </p>
+      )}
       <HeroBanner />
       <TrustStrip />
 

@@ -9,6 +9,7 @@ import OrderSummary from '@/components/OrderSummary'
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/auth/session'
 import { getOrderBySession } from '@/lib/db/orders'
+import { logError } from '@/lib/log'
 import { orderReference } from '@/lib/order-status'
 import { getStripe } from '@/lib/stripe'
 
@@ -50,7 +51,7 @@ export default async function Success({ searchParams }: Props) {
     // Stripe says the session doesn't exist: nothing to confirm.
     if ((error as { statusCode?: number }).statusCode === 404) redirect('/')
     // Anything else (outage, misconfiguration): the customer may well have paid, so don't dump them on the home page.
-    console.error('Could not retrieve Checkout Session', error)
+    logError('Could not retrieve Checkout Session', error)
     return <CouldNotConfirm />
   }
   if (session.payment_status !== 'paid') redirect('/')

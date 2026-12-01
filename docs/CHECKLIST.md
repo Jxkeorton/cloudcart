@@ -64,15 +64,16 @@ Uses paid resources: create them just before collecting evidence.
 
 ## 4. Phase 7: security, compliance and documents (Tue 1 to Wed 2)
 
-- [ ] (Claude) `/privacy` page: what is collected, why, how long, and processors (Azure, Stripe,
+- [x] (Claude) `/privacy` page: what is collected, why, how long, and processors (Azure, Stripe,
       Google); say that only essential cookies are used
-- [ ] (Claude) Account data export and **delete my account**
-- [ ] (Claude) Security review: input checks on every route and form, cookies, rate limits, logs free
+- [x] (Claude) Account data export and **delete my account**
+- [x] (Claude) Security review: input checks on every route and form, cookies, rate limits, logs free
       of secrets, `npm audit`
-- [ ] (Claude) Finish [ARCHITECTURE.md](ARCHITECTURE.md): final diagram, lessons learned, future
+- [x] (Claude) Finish [ARCHITECTURE.md](ARCHITECTURE.md): final diagram, lessons learned, future
       improvements
-- [ ] (Claude) `DEMO_SCRIPT.md` for a 10 to 15 minute demo
-- [ ] (Claude) Final README and a draft acknowledgement statement
+- [x] (Claude) `DEMO_SCRIPT.md` for a 10 to 15 minute demo
+- [x] (Claude) Final README and a draft acknowledgement statement
+- [ ] (You) Review the Phase 7 branch, run `npm run test:integration` (needs your local database) and merge it
 - [ ] (You) Check this list and the demo script against the PRES1 brief (not yet checked by Claude)
 
 ## 5. Evidence, practice and submission (by Thu 3)

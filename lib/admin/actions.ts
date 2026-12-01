@@ -9,6 +9,7 @@ import { requireAdmin } from '@/lib/auth/session'
 import { createProduct, setStock, updateProduct } from '@/lib/db/admin'
 import { setOrderStatus } from '@/lib/db/orders'
 import { MAX_IMAGE_BYTES, detectImageType } from '@/lib/image-upload'
+import { logError } from '@/lib/log'
 import { nextStatus } from '@/lib/order-status'
 import { productSchema, stockSchema } from '@/lib/product-input'
 import { storageConfigured, uploadProductImage } from '@/lib/storage'
@@ -30,7 +31,7 @@ async function saveImage(file: FormDataEntryValue | null): Promise<{ url?: strin
   try {
     return { url: await uploadProductImage(bytes, type) }
   } catch (error) {
-    console.error('Image upload failed', error)
+    logError('Image upload failed', error)
     return { error: 'The image could not be uploaded. Try again.' }
   }
 }
@@ -55,7 +56,7 @@ export async function saveProductAction(_previous: AdminFormState, formData: For
     if (id) await updateProduct(id, { ...details, imageUrl: image.url })
     else await createProduct({ ...details, imageUrl: image.url ?? PLACEHOLDER, stock: stock.data! })
   } catch (error) {
-    console.error('Saving a product failed', error)
+    logError('Saving a product failed', error)
     return { error: 'The product could not be saved. Check the details and try again.' }
   }
   redirect('/admin/products')

@@ -8,6 +8,7 @@ const info = [
   { href: '/wishlist', label: 'Wishlist' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
+  { href: '/privacy', label: 'Privacy' },
 ]
 
 const linkClass = 'py-1 text-ink-100 transition-colors hover:text-white'

@@ -32,12 +32,35 @@ export default async function Account() {
             <Link href="/admin/products">Admin</Link>
           </Button>
         )}
+        <Button asChild size="lg" variant="secondary">
+          <Link href="/privacy">Privacy</Link>
+        </Button>
         <form action={signOutAction}>
           <Button type="submit" size="lg" variant="outline">
             Sign out
           </Button>
         </form>
       </div>
+
+      <section aria-labelledby="data-heading" className="mt-12 max-w-xl border-t pt-8">
+        <h2 id="data-heading" className="mb-2 text-xl font-bold">
+          Your data
+        </h2>
+        <p className="mb-4">
+          You can download a copy of everything we hold about you, or delete your account.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          {/* A plain link: the browser downloads the file the server sends. */}
+          <Button asChild variant="secondary">
+            <a href="/api/account/export" download>
+              Download my data
+            </a>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/account/delete">Delete my account</Link>
+          </Button>
+        </div>
+      </section>
     </Container>
   )
 }

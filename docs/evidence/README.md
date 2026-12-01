@@ -48,3 +48,12 @@ IDs, email addresses and any key or password. Never use **Show values** while ca
 | `05-admin-stock.png` | Editing stock, then the product page showing it | |
 | `05-blob-container.png` | Uploaded images in the container (no keys visible) | |
 | `05-admin-orders.png` | Moving an order along, with the tracking page | |
+
+## Phase 7: privacy and security
+
+| File name | What to capture | Caption (fill in) |
+|---|---|---|
+| `07-privacy-page.png` | The `/privacy` page with the data table | |
+| `07-data-export.png` | The downloaded JSON (blur your email and address) | |
+| `07-delete-account.png` | The delete confirmation page, then the home page notice | |
+| `07-npm-audit.png` | `npm audit` reporting 0 vulnerabilities | |
