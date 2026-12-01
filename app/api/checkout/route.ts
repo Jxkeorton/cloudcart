@@ -6,10 +6,13 @@ import { getProductsForCheckout } from '@/lib/db'
 import { MAX_QUANTITY } from '@/lib/constants'
 import { APP_TAG } from '@/lib/stripe-order'
 import { getCurrentUser } from '@/lib/auth/session'
+import { clientIp } from '@/lib/auth/request-ip'
+import { allowAttempt } from '@/lib/db/rate-limit'
+import { logError } from '@/lib/log'
 
 const bodySchema = z.object({
   items: z
-    .array(z.object({ id: z.string().min(1), quantity: z.number().int().min(1).max(MAX_QUANTITY) }))
+    .array(z.object({ id: z.string().min(1).max(30), quantity: z.number().int().min(1).max(MAX_QUANTITY) }))
     .min(1)
     .max(50),
 })
@@ -27,6 +30,11 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Every checkout creates a Stripe session, so one visitor may not start them without limit.
+    if (!(await allowAttempt(`checkout:ip:${clientIp(request.headers)}`, 30, 10 * 60))) {
+      return fail('Too many checkout attempts. Wait a few minutes and try again.', 429)
+    }
+
     // Name, price and stock always come from the database, never from the browser.
     const products = await getProductsForCheckout([...quantities.keys()])
     const byId = new Map(products.map((p) => [p.id, p]))
@@ -85,7 +93,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ url: session.url })
   } catch (error) {
-    console.error('Checkout failed', error)
+    logError('Checkout failed', error)
     return fail('Could not start checkout. Please try again.', 500)
   }
 }

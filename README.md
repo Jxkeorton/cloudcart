@@ -14,9 +14,20 @@ designed to be deployed on **Microsoft Azure**. Payments use Stripe **test mode*
 | 4 | Sign-in with MFA and Google OAuth | Code done and tested locally; Google not yet configured |
 | 5 | Wishlist and admin | Code done and tested locally; Azure storage still to create |
 | 6 | Front Door, autoscale, monitoring, load test | Not started |
-| 7 | Security, GDPR and documentation | Not started |
+| 7 | Security, GDPR and documentation | Code and documents done; checking against the brief and evidence still to do |
 
-The catalogue is stored in SQL Server (Azure SQL when deployed). Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The catalogue is stored in SQL Server (Azure SQL when deployed).
+
+## Documents
+
+| File | What it is |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design, security review, privacy design, lessons learned, future work |
+| [docs/AZURE_SETUP.md](docs/AZURE_SETUP.md) | Portal and GitHub steps |
+| [docs/CHECKLIST.md](docs/CHECKLIST.md) | What is left to do |
+| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | A 10 to 15 minute demo plan |
+| [docs/AI_USE_LOG.md](docs/AI_USE_LOG.md) | What the AI assistant did, and the draft acknowledgement statement |
+| [docs/evidence/README.md](docs/evidence/README.md) | Screenshots to capture |
 
 ## Stack
 
@@ -131,4 +142,7 @@ and deploys to Azure App Service. One-time portal and GitHub steps are in
   codes. `npm run user -- make-admin <email>` grants admin access.
 - **Wishlist** (`/wishlist`, `/api/wishlist`) is per account.
 - **Admin** (`/admin`) manages products, stock, images (`lib/storage.ts`) and order status.
+- **Privacy** (`/privacy`) lists what is collected and why. Signed-in customers can download their
+  data (`/api/account/export`) and delete their account (`/account/delete`); orders are kept for
+  accounting with the name, email and address removed (`lib/db/account.ts`).
 - **Health check** (`GET /api/health`) is used by Azure to decide whether an instance is healthy.

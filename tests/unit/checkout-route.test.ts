@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const getProductsForCheckout = vi.fn()
 const createSession = vi.fn()
 const getCurrentUser = vi.fn()
+const allowAttempt = vi.fn()
 
 vi.mock('@/lib/db', () => ({ getProductsForCheckout }))
 vi.mock('@/lib/auth/session', () => ({ getCurrentUser }))
+vi.mock('@/lib/db/rate-limit', () => ({ allowAttempt }))
 vi.mock('@/lib/stripe', () => ({ getStripe: () => ({ checkout: { sessions: { create: createSession } } }) }))
 
 const { POST } = await import('@/app/api/checkout/route')
@@ -30,6 +32,7 @@ const post = (body: unknown, url = 'https://www.example.com/api/checkout') =>
   )
 
 beforeEach(() => {
+  allowAttempt.mockResolvedValue(true)
   getProductsForCheckout.mockResolvedValue([storedProduct()])
   createSession.mockResolvedValue({ url: 'https://checkout.stripe.com/pay/cs_test_123' })
   vi.stubEnv('STRIPE_SHIPPING_RATE_ID', '')
@@ -238,5 +241,17 @@ describe('POST /api/checkout: Stripe session', () => {
     expect(res.status).toBe(500)
     const body = await res.json()
     expect(body.error).not.toContain('sk_live')
+  })
+
+  it('limits how many checkouts one visitor can start', async () => {
+    allowAttempt.mockResolvedValue(false)
+    const res = await post({ items: [{ id: 'p1', quantity: 1 }] })
+
+    expect(res.status).toBe(429)
+    expect(createSession).not.toHaveBeenCalled()
+  })
+
+  it('rejects product ids that are far too long', async () => {
+    expect((await post({ items: [{ id: 'x'.repeat(31), quantity: 1 }] })).status).toBe(400)
   })
 })

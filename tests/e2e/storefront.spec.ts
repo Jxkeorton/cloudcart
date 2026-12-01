@@ -165,3 +165,22 @@ test.describe('navigation', () => {
     await expect(menu).toBeHidden()
   })
 })
+
+test.describe('privacy', () => {
+  test('the privacy notice is linked from the footer and states the cookie position', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Privacy notice' })).toBeVisible()
+    await expect(page.getByText('essential cookies').first()).toBeVisible()
+    for (const processor of ['Microsoft Azure', 'Stripe', 'Google']) {
+      await expect(page.getByText(processor).first()).toBeVisible()
+    }
+  })
+
+  test('downloading or deleting an account needs signing in', async ({ page, request }) => {
+    expect((await request.get('/api/account/export')).status()).toBe(401)
+    await page.goto('/account/delete')
+    await expect(page).toHaveURL(/\/signin/)
+  })
+})
