@@ -99,14 +99,14 @@ Not implemented, to describe as a future improvement
 - [ ] (Claude) In [ARCHITECTURE.md](ARCHITECTURE.md), turn the "Security so far" list into a security
       table with an **infrastructure (Azure) column** beside the code fixes, one row per layer: network,
       identity and access, secrets, data, application, monitoring
-- [x] (Claude) `DEMO_SCRIPT.md` for a 10 to 15 minute demo
-- [ ] (Claude) Put the security part of `DEMO_SCRIPT.md` in the layer order of section 6
+- [x] (You) Generated demo script removed (also from the git history); you are making your own plan
 - [x] (Claude) Final README and a draft acknowledgement statement
 - [x] (You) Merge the Phase 7 branch (merged on 1 December; its checks ran in the deployment workflow)
 - [ ] (You) Run `npm run test:integration` (needs your local database) and try the new features by
       hand: download your data, and delete a throwaway account that has an order. Neither was
       done before the merge
-- [ ] (You) Check this list and the demo script against the PRES1 brief (not yet checked by Claude)
+- [ ] (You) Check this list and your own presentation plan against the PRES1 brief (not yet checked by
+      Claude)
 
 ## 6. Video: security section structure
 

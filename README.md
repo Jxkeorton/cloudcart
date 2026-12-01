@@ -25,7 +25,6 @@ The catalogue is stored in SQL Server (Azure SQL when deployed).
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design, security review, privacy design, lessons learned, future work |
 | [docs/AZURE_SETUP.md](docs/AZURE_SETUP.md) | Portal and GitHub steps |
 | [docs/CHECKLIST.md](docs/CHECKLIST.md) | What is left to do |
-| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | A 10 to 15 minute demo plan |
 | [docs/AI_USE_LOG.md](docs/AI_USE_LOG.md) | What the AI assistant did, and the draft acknowledgement statement |
 | [docs/evidence/README.md](docs/evidence/README.md) | Screenshots to capture |
 
